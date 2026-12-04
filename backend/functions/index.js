@@ -1,4 +1,4 @@
 "use strict";
 
-// Firebase Functions are intentionally decommissioned.
+// Server-side functions are intentionally decommissioned.
 module.exports = {};

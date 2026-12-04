@@ -4310,7 +4310,7 @@ function importBackupJSON(e) {
         validateAndRepairDB();
         saveDB(true);
         refreshUI();
-        alert('تم استرجاع النسخة الاحتياطية بنجاح ومزامنتها!');
+        alert('تم استرجاع النسخة الاحتياطية وحفظها محليًا بنجاح!');
     };
     reader.readAsText(e.target.files[0]);
 }
@@ -4401,7 +4401,7 @@ async function importBackupPDF(e) {
                 validateAndRepairDB();
                 saveDB(true);
                 refreshUI();
-                alert('تمت استعادة كافة البيانات والتذاكر وفواتير الشحن والحسابات من ملف PDF بنجاح ومزامنتها!');
+                alert('تمت استعادة البيانات من ملف PDF وحفظها محليًا بنجاح!');
             } else {
                 alert('ملف الـ PDF تالف ولا يحتوي على بنية بيانات صالحة.');
             }

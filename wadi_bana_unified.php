@@ -682,7 +682,7 @@ header('Content-Type: text/html; charset=utf-8');
             <!-- مفاتيح التحكم والنسخ الاحتياطي أسفل القائمة الجانبية -->
             <div class="p-3 border-t border-zinc-800 space-y-2 bg-zinc-950/50">
                 <div class="text-[11px] font-bold text-gold px-1 flex items-center gap-1.5">
-                    <i class="fa-solid fa-user-shield"></i>
+                    <i class="fa-solid fa-hard-drive"></i>
                     <span id="localStorageNotice" class="truncate"></span>
                 </div>
 
@@ -1939,6 +1939,10 @@ header('Content-Type: text/html; charset=utf-8');
         function updateUserBadge() {
             const badge = document.getElementById('localStorageNotice');
             if (badge) badge.innerText = 'تخزين محلي فقط';
+            ['tab-drivers', 'tab-financials', 'tab-salaries'].forEach((tabId) => {
+                const tab = document.getElementById(tabId);
+                if (tab) tab.classList.remove('hidden');
+            });
             const branchFilter = document.getElementById('managerBranchFilterContainer');
             if (branchFilter) branchFilter.classList.remove('hidden');
             const tripFormBox = document.getElementById('tripForm');

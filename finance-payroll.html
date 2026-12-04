@@ -6,21 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="pageTitle">الإدارة المالية والرواتب والموظفون | شركة وادي بناء</title>
 <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     
     
     
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    
+    
+    
+    
 
     <!-- PDF.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
     
 
     <!-- JsBarcode Library -->
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
 
     <style id="dynamicPrintPageStyle">
         @page {
@@ -823,8 +823,8 @@
 <script>
     window.WADI_BANA_SPA_PROFILE = {"allowed":["dashboard","financials","salaries"],"home":"financials","label":"الإدارة المالية وإدارة الرواتب والموظفين","didRoute":false};
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+
 <style id="standaloneSpaScope">
 #tab-drivers, #module-drivers { display:none !important; }
 #tab-buses, #module-buses { display:none !important; }
@@ -3427,10 +3427,7 @@
                                 (مخصصة للحساب الإداري)</span>
                         </h3>
 
-                        <div id="managerPortalIdentity" class="rounded-xl border border-gold/40 bg-zinc-950/70 p-3 text-xs leading-6 text-zinc-200">
-                            <span id="managerPortalIdentityLabel" class="font-bold text-gold">تم التعرف على الحساب:</span>
-                            <span id="managerPortalIdentityText"></span>
-                        </div>
+                        
                         <p class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs leading-6 text-amber-100">
                             ضمن local storage Spark يمكن تعديل بيانات الملف وإيقاف الحساب من هنا. تغيير اسم الدخول أو كلمة مرور مستخدم آخر أو حذف حسابه يتم يدوياً من ??????? ?????? ??????؛ يمكن للمستخدم تغيير كلمة مروره بنفسه بعد تسجيل الدخول.
                         </p>
@@ -3573,11 +3570,11 @@
 <!-- Main application logic and local storage integration -->
         <script>
 const LOCAL_DB_KEY='wadiBanaSystemDataV1',LOCAL_USERS_KEY='wadiBanaLocalUsersV1',LOCAL_AUDIT_KEY='wadiBanaLocalAuditV1',LOCAL_PROFILE_KEY='wadiBanaLocalProfileV1';
-const LOCAL_MANAGER_PROFILE={uid:'local-manager',username:'mahmoud.abdulkarim',fullName:'???? ?????? ??????',role:'????',branch:'???? ??????',active:true,hidden:false,permissions:['manage-users','manage-finance','manage-fleet','manage-tickets']};
+const LOCAL_MANAGER_PROFILE={uid:'local-manager',username:'mahmoud.abdulkarim',fullName:'Local system manager',role:'\u0645\u0627\u0644\u0643',branch:'\u062c\u0645\u064a\u0639 \u0627\u0644\u0641\u0631\u0648\u0639',active:true,hidden:false,permissions:['manage-users','manage-finance','manage-fleet','manage-tickets']};
 const jsPDF=window.jspdf&&window.jspdf.jsPDF?window.jspdf.jsPDF:null;
 const Chart=window.Chart||class{constructor(){}destroy(){}update(){}};
 let currentUser={...LOCAL_MANAGER_PROFILE},activeLocalUid=LOCAL_MANAGER_PROFILE.uid,currentLang='ar';
-try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if(profile&&profile.uid===LOCAL_MANAGER_PROFILE.uid)currentUser={...LOCAL_MANAGER_PROFILE,...profile,role:'????',branch:'???? ??????',active:true};localStorage.setItem(LOCAL_PROFILE_KEY,JSON.stringify(currentUser));}catch(error){console.warn('Local profile is session-only in this browser context.',error);}
+try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if(profile&&profile.uid===LOCAL_MANAGER_PROFILE.uid)currentUser={...LOCAL_MANAGER_PROFILE,...profile,role:'\u0645\u0627\u0644\u0643',branch:'\u062c\u0645\u064a\u0639 \u0627\u0644\u0641\u0631\u0648\u0639',active:true};localStorage.setItem(LOCAL_PROFILE_KEY,JSON.stringify(currentUser));}catch(error){console.warn('Local profile is session-only in this browser context.',error);}
 
             let localUsers = [];
             let localDataLoaded = false;
@@ -3783,9 +3780,9 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     managerPortalPassword: 'كلمة مرور حساب المدير',
                     managerPortalLoginBtn: 'دخول إدارة المستخدمين',
                     managerLoginBackBtn: 'العودة لتسجيل دخول الموظف',
-                    managerPortalIdentityLabel: 'تم التعرف على الحساب:',
+                    localProfileLabel: 'تم التعرف على الحساب:',
                     recoveryTitle: 'استعادة كلمة المرور',
-                    recoveryDescription: 'استعادة كلمة المرور لحسابات الدخول باسم المستخدم تتم يدوياً من ??????? ?????? ?????? ضمن الخطة المجانية. تواصل مع مسؤول النظام.',
+                    recoveryDescription: 'Local offline mode.',
                     backToLoginBtn: 'العودة إلى تسجيل الدخول',
                     headTitle: 'شركة وادي بناء للنقل الدولي', headSub: 'النظام الموحد الشامل (local storage v13.2.0)',
                     btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF', btnLogout: 'خروج',
@@ -3850,9 +3847,9 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     managerPortalPassword: 'Manager account password',
                     managerPortalLoginBtn: 'Open user management',
                     managerLoginBackBtn: 'Back to employee sign-in',
-                    managerPortalIdentityLabel: 'Account identified:',
+                    localProfileLabel: 'Account identified:',
                     recoveryTitle: 'Password recovery',
-                    recoveryDescription: 'Accounts using username sign-in require a manual password reset in ??????? ?????? ?????? on the free plan. Contact the system administrator.',
+                    recoveryDescription: 'Local offline mode.',
                     backToLoginBtn: 'Back to sign in',
                     passwordResetRequestNoUser: 'No active account matches this username.',
                     headTitle: 'Wadi Bina Overland Transport', headSub: 'Comprehensive Unified System (local storage v13.2.0)',
@@ -4078,7 +4075,7 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                 const downloadUrl = getDirectDownloadLink('ticket', tkt.id);
                 const msgText = `شركة وادي بنا ترحب بكم\n${downloadUrl}`;
 
-                alert('????? ?????? ??? ????? ????? ????? ??? ?????.');
+                alert('Local offline mode.');
             }
 
             function sendCargoViaWhatsApp() {
@@ -4090,7 +4087,7 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                 const downloadUrl = getDirectDownloadLink('cargo', cargo.id);
                 const msgText = `شركة وادي بنا ترحب بكم\n${downloadUrl}`;
 
-                alert('????? ?????? ??? ????? ????? ????? ??? ?????.');
+                alert('Local offline mode.');
             }
 
             function downloadTicketImageWithWhatsAppPrompt() {
@@ -4141,8 +4138,8 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
             }
 
 function activateAuthenticatedUser(){currentUser={...LOCAL_MANAGER_PROFILE};activeLocalUid=LOCAL_MANAGER_PROFILE.uid;updateUserBadge();initSync();return Promise.resolve();}
-async function handleLogin(event){if(event)event.preventDefault();} async function handleManagerPortalLogin(event){if(event)event.preventDefault();}
-async function handleLogout(){alert('???? ?????? ?????? ??? ??????.');} function showCloudError(message){console.warn(message);}
+ 
+ function showLocalStorageNotice(message){console.warn(message);}
 function updateUserBadge(){const badge=document.getElementById('userInfoBadge');if(badge)badge.textContent=`${currentUser.fullName} ? ${currentUser.role} ? ${currentUser.branch}`;['tab-drivers','tab-financials','tab-salaries','tab-users'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));const f=document.getElementById('managerBranchFilterContainer');if(f)f.classList.remove('hidden');applyUserManagementBranchScope();applyUserManagementRoleScope();}
             function calculateNextSequenceNumbers() {
                 if (db.passengers && db.passengers.length > 0) {
@@ -4265,12 +4262,12 @@ let isLocalInitialized=false,isApplyingRemote=false;
 function normalizeArray(v){if(!v)return[];if(Array.isArray(v))return v.filter(x=>x!=null);if(typeof v==='object')return Object.values(v).filter(x=>x!=null);return[];}
 function normalizeDatabaseSnapshot(v){const x=v&&typeof v==='object'?v:{};return{buses:normalizeArray(x.buses),trips:normalizeArray(x.trips),drivers:normalizeArray(x.drivers),employees:normalizeArray(x.employees),passengers:normalizeArray(x.passengers),cargo:normalizeArray(x.cargo),vouchers:normalizeArray(x.vouchers),debtInvoices:normalizeArray(x.debtInvoices),transitVisas:normalizeArray(x.transitVisas),nextTicketNo:Number(x.nextTicketNo)||141,nextCargoNo:Number(x.nextCargoNo)||158,nextDebtInvNo:Number(x.nextDebtInvNo)||2,nextTransitNo:Number(x.nextTransitNo)||1,_lastUpdated:Number(x._lastUpdated)||Date.now()};}
 function loadLocalUsers(){let u=[];try{u=JSON.parse(localStorage.getItem(LOCAL_USERS_KEY)||'[]');}catch(e){console.warn('Local users could not be read.',e);}if(!Array.isArray(u))u=[];if(!u.some(x=>x&&x.uid===LOCAL_MANAGER_PROFILE.uid))u.unshift({...LOCAL_MANAGER_PROFILE});return u.map(x=>normalizeUserProfile(x,x.uid||`local-${Date.now()}`));}
-function saveCloudUsers(users){if(!canManageSystemUsers())return Promise.reject(new Error('?? ???? ?????? ????? ?????????? ????????.'));localUsers=users;try{localStorage.setItem(LOCAL_USERS_KEY,JSON.stringify(localUsers));}catch(e){return Promise.reject(new Error('???? ??? ?????????? ??????.'));}renderUsersTable();return Promise.resolve(true);}
+function saveLocalUsers(users){if(!canManageSystemUsers())return Promise.reject(new Error('Local offline mode.'));localUsers=users;try{localStorage.setItem(LOCAL_USERS_KEY,JSON.stringify(localUsers));}catch(e){return Promise.reject(new Error('Local offline mode.'));}renderUsersTable();return Promise.resolve(true);}
 function writeUserAuditLog(action,targetUsername,details={}){try{const a=JSON.parse(localStorage.getItem(LOCAL_AUDIT_KEY)||'[]');a.push({actor:currentUser.username,action,targetUsername,details,timestamp:Date.now()});localStorage.setItem(LOCAL_AUDIT_KEY,JSON.stringify(a.slice(-500)));return Promise.resolve(true);}catch(e){console.warn('Local audit log could not be saved.',e);return Promise.resolve(false);}}
 function initSync(){if(!isLocalInitialized){isLocalInitialized=true;try{const s=localStorage.getItem(LOCAL_DB_KEY);if(s)db=normalizeDatabaseSnapshot(JSON.parse(s));else localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(db));}catch(e){console.warn('Using included starter data; local records could not be loaded.',e);}localUsers=loadLocalUsers();try{localStorage.setItem(LOCAL_USERS_KEY,JSON.stringify(localUsers));}catch(e){console.warn('Local profile could not be saved.',e);}validateAndRepairDB();updateUserBadge();}refreshUI();}
 window.addEventListener('storage',e=>{if(e.key===LOCAL_DB_KEY&&e.newValue){try{db=normalizeDatabaseSnapshot(JSON.parse(e.newValue));validateAndRepairDB();refreshUI();}catch(err){console.warn('Updated records could not be read.',err);}}else if(e.key===LOCAL_USERS_KEY){localUsers=loadLocalUsers();if(currentTab==='users')renderUsersTable();}});
-function saveDB(){calculateNextSequenceNumbers();db._lastUpdated=Date.now();try{localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(db));return true;}catch(e){showCloudError('???? ??? ???????? ??????.');return false;}}
-window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge();applyLanguage();populateManagedBranchSelect('???? ??????');const today=new Date().toISOString().split('T')[0];['passDate','drvDate','vDate','debtInvDate','advDate','dailyCloseDate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});calculateNextSequenceNumbers();onPassengerCountChanged();updateReportingTimeAutomatically();addCargoItemRow();buildDriverItemsRows();checkAutoDownloadFromUrl();};
+function saveDB(){calculateNextSequenceNumbers();db._lastUpdated=Date.now();try{localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(db));return true;}catch(e){showLocalStorageNotice('Local offline mode.');return false;}}
+window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge();applyLanguage();populateManagedBranchSelect('Local offline mode.');const today=new Date().toISOString().split('T')[0];['passDate','drvDate','vDate','debtInvDate','advDate','dailyCloseDate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});calculateNextSequenceNumbers();onPassengerCountChanged();updateReportingTimeAutomatically();addCargoItemRow();buildDriverItemsRows();checkAutoDownloadFromUrl();};
 
             let autoDownloadHandled = false;
             function checkAutoDownloadFromUrl() {
@@ -8094,7 +8091,7 @@ Status: Payment Received - Pending Approval`,
                 const targetPhone = formatPhoneForWhatsApp(t.phone);
                 if (!targetPhone) { alert('رقم هاتف الراكب غير مسجل!'); return; }
                 const msg = `مرحباً أ/ ${t.name}،\nنذكركم بموعد رحلتكم مع *شركة وادي بناء للنقل الدولي*:\n• رقم التذكرة: #${t.id}\n• المسار: ${t.origin} ➔ ${t.destination}\n• تاريخ الرحلة: ${t.date}\n• وقت الحضور المعتمد: ${t.reportingTime || '4:00 عصراً'}\nنتمنى لكم رحلة سعيدة وآمنة.`;
-                alert('????? ?????? ??? ????? ????? ????? ??? ?????.');
+                alert('Local offline mode.');
             }
 
             function sendCargoReceiverWhatsApp() {
@@ -8104,7 +8101,7 @@ Status: Payment Received - Pending Approval`,
                 if (!targetPhone) { alert('رقم هاتف المستلم غير مسجل!'); return; }
                 const itemsSummary = (c.items || []).map(i => `${i.desc} (${i.qty})`).join('، ');
                 const msg = `مرحباً أ/ ${c.receiver}،\nتم تسجيل شحنة باسمكم لدى *شركة وادي بناء للنقل الدولي*:\n• رقم الشحنة: #${c.id}\n• المرسل: ${c.sender}\n• المحتويات: ${itemsSummary}\n• حالة الدفع: ${c.paymentStatus} (${c.grandTotal} AED)\nسنوافيكم فور وصول الشحنة بإذن الله.`;
-                alert('????? ?????? ??? ????? ????? ????? ??? ?????.');
+                alert('Local offline mode.');
             }
 
             // ================= عرض تفاصيل الرحلة (التفرع: التذاكر / فواتير الشحن + إدارة الرحلات المغادرة) =================
@@ -8406,7 +8403,7 @@ Status: Payment Received - Pending Approval`,
             }
 
             // ================= إدارة المستخدمين =================
-async function handleSaveUser(event){event.preventDefault();if(!canManageSystemUsers()){alert('?? ???? ?????? ????? ?????????? ????????.');return;}const original=document.getElementById('userEditOriginalName').value,username=document.getElementById('manageUsername').value.trim().toLowerCase(),fullName=document.getElementById('manageFullName').value.trim()||username,phone=document.getElementById('managePhone').value.trim(),role=document.getElementById('manageRole').value,branch=document.getElementById('manageBranch').value;if(!username){alert('???? ??? ????????.');return;}if(phone.replace(/\D/g,'').length<7){alert('???? ??? ???? ?????? ????? ?? 7 ????? ??? ?????.');return;}if(!canAssignUserRole(role)){alert('?? ???? ?????? ??? ??? ?????.');return;}const users=[...localUsers],idx=original?users.findIndex(x=>x.username===original):-1;if(users.some((x,i)=>i!==idx&&String(x.username).toLowerCase()===username)){alert('??? ???????? ????? ??????.');return;}if(original&&(idx<0||!canManageUserTarget(users[idx]))){alert('???????? ??? ????? ?? ?? ???? ??????.');return;}const u={...(idx>=0?users[idx]:{}),uid:idx>=0?users[idx].uid:`local-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,username,fullName,role,branch,phone,active:idx>=0?users[idx].active!==false:true,hidden:false};if(idx>=0)users[idx]=u;else users.push(u);try{await saveCloudUsers(users);await writeUserAuditLog(idx>=0?'UPDATE_USER':'CREATE_USER',username,{role,branch});resetUserForm();renderUsersTable();alert(idx>=0?'?? ????? ??? ???????? ??????.':'?? ????? ??? ???????? ??????.');}catch(e){alert(e.message||'???? ??? ??? ???????? ??????.');}}
+async function handleSaveUser(event){event.preventDefault();if(!canManageSystemUsers()){alert('Local offline mode.');return;}const original=document.getElementById('userEditOriginalName').value,username=document.getElementById('manageUsername').value.trim().toLowerCase(),fullName=document.getElementById('manageFullName').value.trim()||username,phone=document.getElementById('managePhone').value.trim(),role=document.getElementById('manageRole').value,branch=document.getElementById('manageBranch').value;if(!username){alert('Local offline mode.');return;}if(phone.replace(/\D/g,'').length<7){alert('Local offline mode.');return;}if(!canAssignUserRole(role)){alert('Local offline mode.');return;}const users=[...localUsers],idx=original?users.findIndex(x=>x.username===original):-1;if(users.some((x,i)=>i!==idx&&String(x.username).toLowerCase()===username)){alert('Local offline mode.');return;}if(original&&(idx<0||!canManageUserTarget(users[idx]))){alert('Local offline mode.');return;}const u={...(idx>=0?users[idx]:{}),uid:idx>=0?users[idx].uid:`local-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,username,fullName,role,branch,phone,active:idx>=0?users[idx].active!==false:true,hidden:false};if(idx>=0)users[idx]=u;else users.push(u);try{await saveLocalUsers(users);await writeUserAuditLog(idx>=0?'UPDATE_USER':'CREATE_USER',username,{role,branch});resetUserForm();renderUsersTable();alert(idx>=0?'Local offline mode.':'Local offline mode.');}catch(e){alert(e.message||'Local offline mode.');}}
             function editUser(username) {
                 if (!canManageSystemUsers()) return;
                 let users = [...localUsers];
@@ -8443,7 +8440,7 @@ async function handleSaveUser(event){event.preventDefault();if(!canManageSystemU
                 }
                 target.active = target.active === false;
                 try {
-                    await saveCloudUsers(users);
+                    await saveLocalUsers(users);
                     await writeUserAuditLog(target.active ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', username, { active: target.active });
                     renderUsersTable();
                 } catch (error) {
@@ -8907,8 +8904,7 @@ async function handleSaveUser(event){event.preventDefault();if(!canManageSystemU
                     if (stop) stop.disabled = true;
                 }
             }
-            Object.assign(window, {
-                handleLogin, handleLogout, switchTab, switchFinancialSubTab, toggleLanguage,
+            Object.assign(window, { switchTab, switchFinancialSubTab, toggleLanguage,
                 switchInvoiceManagementMode, renderInvoiceManagement, resetInvoiceManagementFilters, updateCargoDeliveryStatus,
                 openChangePasswordModal, handleUserChangePassword,
                 handleSaveTrip, editTrip, markTripDeparted, resetTripForm, deleteTrip, onTripSelectedForTicket, onTripSelectedForCargo, openManifestForTrip,

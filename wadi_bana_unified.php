@@ -305,7 +305,8 @@ if (isset($_GET['action'])) {
                 $users = [
                     ['username' => 'محمود', 'password' => '102030', 'role' => 'مدير عام', 'branch' => 'فرع عجمان'],
                     ['username' => 'وليد السيد', 'password' => '708090', 'role' => 'مدير عام', 'branch' => 'فرع عجمان'],
-                    ['username' => 'يوسف', 'password' => '405060', 'role' => 'موظف', 'branch' => 'فرع اليمن']
+                    ['username' => 'يوسف', 'password' => '405060', 'role' => 'موظف', 'branch' => 'فرع اليمن'],
+                    ['username' => 'خالد', 'password' => '056054', 'role' => 'مدير عام', 'branch' => 'فرع عجمان']
                 ];
                 firebaseRequest('systemUsers', 'PUT', $users);
             }
@@ -2464,7 +2465,8 @@ header('Content-Type: text/html; charset=utf-8');
         const DEFAULT_USERS = [
             { username: 'محمود', password: '102030', role: 'مدير عام', branch: 'فرع عجمان' },
             { username: 'وليد السيد', password: '708090', role: 'مدير عام', branch: 'فرع عجمان' },
-            { username: 'يوسف', password: '405060', role: 'موظف', branch: 'فرع اليمن' }
+            { username: 'يوسف', password: '405060', role: 'موظف', branch: 'فرع اليمن' },
+            { username: 'خالد', password: '056054', role: 'مدير عام', branch: 'فرع عجمان' }
         ];
 
         const standardDriverItems = [

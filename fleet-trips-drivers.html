@@ -3424,7 +3424,7 @@
                         </h3>
 
 
-                        <p class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs leading-6 text-amber-100">User profiles are stored locally; no passwords or sign-in are used.</p>
+                        <p class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs leading-6 text-amber-100">User profiles are stored only in this browser.</p>
 
                         <form id="userForm" onsubmit="handleSaveUser(event)"
                             class="bg-darkbg p-4 rounded-xl border border-zinc-800 space-y-3">
@@ -5859,6 +5859,8 @@ window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge
             }
 
             async function createIsolatedCaptureCanvas(elementId) {
+                if (typeof html2canvas !== 'function') { alert('Image capture is unavailable offline; use the browser print command instead.'); return null; }
+
                 const el = document.getElementById(elementId);
                 if (!el) return null;
                 const isA5 = A5_DOCUMENT_IDS.includes(elementId);
@@ -5927,6 +5929,8 @@ window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge
             }
 
             async function exportToPDF(elementId, fileName) {
+                if (!jsPDF || typeof html2canvas !== 'function') { alert('PDF export is unavailable offline; opening the browser print dialog.'); window.print(); return; }
+
                 const canvas = await createIsolatedCaptureCanvas(elementId);
                 if (!canvas) return;
                 const isA5 = A5_DOCUMENT_IDS.includes(elementId);
@@ -5959,6 +5963,8 @@ window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge
             }
 
             function exportMultiPagePDF(elementId, fileNamePrefix) {
+                if (!jsPDF || typeof html2canvas !== 'function') { alert('PDF export is unavailable offline; opening the browser print dialog.'); window.print(); return; }
+
                 const el = document.getElementById(elementId);
                 if (!el) return;
                 el.classList.add('capturing-hide-executor');
@@ -7090,6 +7096,8 @@ window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge
             }
 
             function handleTransitPdfFiles(e) {
+                if (typeof pdfjsLib === 'undefined') { alert('PDF text extraction is unavailable offline. Enter the visa details manually.'); return; }
+
                 const files = e.target ? e.target.files : null;
                 if (files && files.length > 0) {
                     processTransitPdfFileList(files);
@@ -7825,6 +7833,18 @@ Status: Payment Received - Pending Approval`,
                 });
             }
 
+            function downloadRowsAsCSV(rows, fileName) {
+                const columns = [...new Set(rows.flatMap(row => Object.keys(row)))];
+                const csv = '\uFEFF' + [columns, ...rows.map(row => columns.map(column => row[column] ?? ''))]
+                    .map(values => values.map(value => `"${String(value).replace(/"/g, '""')}"`).join(','))
+                    .join('\r\n');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                link.download = fileName;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            }
+
             function exportTransitExcel() {
                 const list = getFilteredTransitList().map(t => ({
                     'رقم الفاتورة': t.id,
@@ -7838,6 +7858,7 @@ Status: Payment Received - Pending Approval`,
                     'المبلغ': t.amount,
                     'حالة السداد': t.paymentStatus
                 }));
+                if (typeof XLSX === 'undefined') { downloadRowsAsCSV(list, `Oman_eVisa_Transit_${Date.now()}.csv`); return; }
                 const ws = XLSX.utils.json_to_sheet(list);
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'TransitVisas');
@@ -8647,6 +8668,7 @@ async function handleSaveUser(event) {
 
             function exportExcel(type) {
                 const list = getFilteredData(db[type]);
+                if (typeof XLSX === 'undefined') { downloadRowsAsCSV(list, `WadiBina_${type}_${Date.now()}.csv`); return; }
                 const ws = XLSX.utils.json_to_sheet(list);
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, type);
@@ -8678,6 +8700,8 @@ async function handleSaveUser(event) {
 
             // ================= تصدير واستعادة PDF مدمجة =================
             function exportSystemBackupPDF() {
+                if (!jsPDF || typeof html2canvas !== 'function') { alert('PDF backup is unavailable offline; downloading a JSON backup instead.'); exportBackupJSON(); return; }
+
                 const reportEl = document.getElementById('systemReportPrintArea');
                 if (!reportEl) return;
 
@@ -8740,6 +8764,8 @@ async function handleSaveUser(event) {
             }
 
             async function importBackupPDF(e) {
+                if (typeof pdfjsLib === 'undefined') { alert('PDF import is unavailable offline. Restore from a JSON backup instead.'); return; }
+
                 if (!isMahmoudOrGeneralManager()) {
                     alert('عذراً، استعادة النسخة الاحتياطية مخصصة لمحمود والمدير العام فقط!');
                     return;

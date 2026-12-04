@@ -3763,23 +3763,23 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     pageTitle: 'شركة وادي بناء للنقل الدولي | لوحة التحكم والنظام الموحد',
                     lgTitle: 'تسجيل الدخول للنظام الموحد',
                     lgSub: 'أدخل بيانات الحساب المعتمدة للوصول للوحة التحكم',
-                    lgUserLbl: 'اسم المستخدم', loginUser: 'اسم المستخدم', lgPassLbl: 'كلمة المرور', lgBtn: 'دخول النظام',
-                    forgotPasswordBtn: 'نسيت كلمة المرور؟',
-                    managerLoginOpenBtn: 'دخول المدير لإدارة المستخدمين',
-                    managerLoginTitle: 'دخول إدارة المستخدمين',
-                    managerLoginDescription: 'أدخل اسم المستخدم وكلمة المرور. بعد التحقق ستظهر صلاحيتك وفرعك في لوحة الإدارة.',
-                    managerPortalUsernameLabel: 'اسم المستخدم',
-                    managerPortalUsername: 'اسم المستخدم الإداري',
-                    managerPortalPasswordLabel: 'كلمة المرور',
-                    managerPortalPassword: 'كلمة مرور حساب المدير',
-                    managerPortalLoginBtn: 'دخول إدارة المستخدمين',
-                    managerLoginBackBtn: 'العودة لتسجيل دخول الموظف',
+                       
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
                     localProfileLabel: 'تم التعرف على الحساب:',
                     recoveryTitle: 'استعادة كلمة المرور',
                     recoveryDescription: 'Local offline mode.',
-                    backToLoginBtn: 'العودة إلى تسجيل الدخول',
+                    
                     headTitle: 'شركة وادي بناء للنقل الدولي', headSub: 'النظام الموحد الشامل (local storage v13.2.0)',
-                    btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF', btnLogout: 'إعادة تحميل',
+                    btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF', 
                     tDashboard: 'لوحة التحكم', tPassengers: 'التذاكر والركاب', tCargo: 'فواتير الشحن', tFin: 'الإدارة المالية',
                     tInvoiceManagement: 'إدارة التذاكر والفواتير',
                     invoiceManagementHeader: 'إدارة التذاكر وفواتير الشحن',
@@ -3830,24 +3830,24 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     pageTitle: 'Wadi Bina Overland Transport | Unified System & Dashboard',
                     lgTitle: 'Unified System Login',
                     lgSub: 'Enter approved credentials to access the control panel',
-                    lgUserLbl: 'Username', loginUser: 'Username', lgPassLbl: 'Password', lgBtn: 'Login',
-                    forgotPasswordBtn: 'Forgot password?',
-                    managerLoginOpenBtn: 'Manager sign-in: manage users',
-                    managerLoginTitle: 'User management sign-in',
-                    managerLoginDescription: 'Enter your username and password. Your role and branch will appear in the management panel after sign-in.',
-                    managerPortalUsernameLabel: 'Username',
-                    managerPortalUsername: 'Manager username',
-                    managerPortalPasswordLabel: 'Password',
-                    managerPortalPassword: 'Manager account password',
-                    managerPortalLoginBtn: 'Open user management',
-                    managerLoginBackBtn: 'Back to employee sign-in',
+                       
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
                     localProfileLabel: 'Account identified:',
                     recoveryTitle: 'Password recovery',
                     recoveryDescription: 'Local offline mode.',
-                    backToLoginBtn: 'Back to sign in',
-                    passwordResetRequestNoUser: 'No active account matches this username.',
+                    
+                    
                     headTitle: 'Wadi Bina Overland Transport', headSub: 'Comprehensive Unified System (local storage v13.2.0)',
-                    btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF', btnLogout: 'Reload',
+                    btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF', 
                     tDashboard: 'Dashboard', tPassengers: 'Tickets & Passengers', tCargo: 'Cargo Invoices', tFin: 'Financial Management',
                     tInvoiceManagement: 'Ticket & Invoice Management',
                     invoiceManagementHeader: 'Ticket and Cargo Invoice Management',
@@ -4119,8 +4119,6 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     if (el) {
                         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                             if (el.placeholder) el.placeholder = t[key];
-                        } else if (key === 'btnLogout') {
-                            el.innerHTML = `<i class="fa-solid fa-rotate"></i> ${t[key]}`;
                         } else {
                             el.innerText = t[key];
                         }
@@ -4133,7 +4131,7 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
 function activateAuthenticatedUser(){currentUser={...LOCAL_MANAGER_PROFILE};activeLocalUid=LOCAL_MANAGER_PROFILE.uid;updateUserBadge();initSync();return Promise.resolve();}
  
  function showLocalStorageNotice(message){console.warn(message);}
-function updateUserBadge(){const badge=document.getElementById('userInfoBadge');if(badge)badge.textContent=`${currentUser.fullName} ? ${currentUser.role} ? ${currentUser.branch}`;['tab-drivers','tab-financials','tab-salaries','tab-users'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));const f=document.getElementById('managerBranchFilterContainer');if(f)f.classList.remove('hidden');applyUserManagementBranchScope();applyUserManagementRoleScope();}
+function updateUserBadge(){const badge=document.getElementById('userInfoBadge');if(badge)badge.textContent=`${currentUser.fullName} \u2014 ${currentUser.role} \u2014 ${currentUser.branch}`;['tab-drivers','tab-financials','tab-salaries','tab-users'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));const f=document.getElementById('managerBranchFilterContainer');if(f)f.classList.remove('hidden');applyUserManagementBranchScope();applyUserManagementRoleScope();}
             function calculateNextSequenceNumbers() {
                 if (db.passengers && db.passengers.length > 0) {
                     let maxTkt = 0;
@@ -8898,7 +8896,7 @@ async function handleSaveUser(event){event.preventDefault();if(!canManageSystemU
                 }
             }
             Object.assign(window, {
-                handleLogout, switchTab, switchFinancialSubTab, toggleLanguage,
+                switchTab, switchFinancialSubTab, toggleLanguage,
                 switchInvoiceManagementMode, renderInvoiceManagement, resetInvoiceManagementFilters, updateCargoDeliveryStatus,
                 handleSaveTrip, editTrip, markTripDeparted, resetTripForm, deleteTrip, onTripSelectedForTicket, onTripSelectedForCargo, openManifestForTrip,
                 onBusColorSelectChange, handleSaveBus, editBus, resetBusForm, deleteBus, quickLinkBusToTrip, onBusSelectedForTrip,

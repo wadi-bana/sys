@@ -4063,26 +4063,12 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
 
             function sendTicketViaWhatsApp() {
                 if (!currentPreviewTicket) return;
-                const tkt = currentPreviewTicket;
-                const targetPhone = formatPhoneForWhatsApp(tkt.phone);
-                if (!targetPhone) { alert('عذراً، رقم هاتف الراكب غير مسجل أو غير صحيح!'); return; }
-
-                const downloadUrl = getDirectDownloadLink('ticket', tkt.id);
-                const msgText = `شركة وادي بنا ترحب بكم\n${downloadUrl}`;
-
-                alert('Local offline mode.');
+                alert('WhatsApp sharing is disabled in offline mode.');
             }
 
             function sendCargoViaWhatsApp() {
                 if (!currentPreviewCargo) return;
-                const cargo = currentPreviewCargo;
-                const targetPhone = formatPhoneForWhatsApp(cargo.senderPhone);
-                if (!targetPhone) { alert('عذراً، رقم هاتف المرسل غير مسجل أو غير صحيح!'); return; }
-
-                const downloadUrl = getDirectDownloadLink('cargo', cargo.id);
-                const msgText = `شركة وادي بنا ترحب بكم\n${downloadUrl}`;
-
-                alert('Local offline mode.');
+                alert('WhatsApp sharing is disabled in offline mode.');
             }
 
             function downloadTicketImageWithWhatsAppPrompt() {
@@ -4255,11 +4241,11 @@ let isLocalInitialized=false,isApplyingRemote=false;
 function normalizeArray(v){if(!v)return[];if(Array.isArray(v))return v.filter(x=>x!=null);if(typeof v==='object')return Object.values(v).filter(x=>x!=null);return[];}
 function normalizeDatabaseSnapshot(v){const x=v&&typeof v==='object'?v:{};return{buses:normalizeArray(x.buses),trips:normalizeArray(x.trips),drivers:normalizeArray(x.drivers),employees:normalizeArray(x.employees),passengers:normalizeArray(x.passengers),cargo:normalizeArray(x.cargo),vouchers:normalizeArray(x.vouchers),debtInvoices:normalizeArray(x.debtInvoices),transitVisas:normalizeArray(x.transitVisas),nextTicketNo:Number(x.nextTicketNo)||141,nextCargoNo:Number(x.nextCargoNo)||158,nextDebtInvNo:Number(x.nextDebtInvNo)||2,nextTransitNo:Number(x.nextTransitNo)||1,_lastUpdated:Number(x._lastUpdated)||Date.now()};}
 function loadLocalUsers(){let u=[];try{u=JSON.parse(localStorage.getItem(LOCAL_USERS_KEY)||'[]');}catch(e){console.warn('Local users could not be read.',e);}if(!Array.isArray(u))u=[];if(!u.some(x=>x&&x.uid===LOCAL_MANAGER_PROFILE.uid))u.unshift({...LOCAL_MANAGER_PROFILE});return u.map(x=>normalizeUserProfile(x,x.uid||`local-${Date.now()}`));}
-function saveLocalUsers(users){if(!canManageSystemUsers())return Promise.reject(new Error('Local offline mode.'));localUsers=users;try{localStorage.setItem(LOCAL_USERS_KEY,JSON.stringify(localUsers));}catch(e){return Promise.reject(new Error('Local offline mode.'));}renderUsersTable();return Promise.resolve(true);}
+function saveLocalUsers(users){if(!canManageSystemUsers())return Promise.reject(new Error('You do not have permission to manage local profiles.'));localUsers=users;try{localStorage.setItem(LOCAL_USERS_KEY,JSON.stringify(localUsers));}catch(e){return Promise.reject(new Error('Could not save local user profiles.'));}renderUsersTable();return Promise.resolve(true);}
 function writeUserAuditLog(action,targetUsername,details={}){try{const a=JSON.parse(localStorage.getItem(LOCAL_AUDIT_KEY)||'[]');a.push({actor:currentUser.username,action,targetUsername,details,timestamp:Date.now()});localStorage.setItem(LOCAL_AUDIT_KEY,JSON.stringify(a.slice(-500)));return Promise.resolve(true);}catch(e){console.warn('Local audit log could not be saved.',e);return Promise.resolve(false);}}
 function initSync(){if(!isLocalInitialized){isLocalInitialized=true;try{const s=localStorage.getItem(LOCAL_DB_KEY);if(s)db=normalizeDatabaseSnapshot(JSON.parse(s));else localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(db));}catch(e){console.warn('Using included starter data; local records could not be loaded.',e);}localUsers=loadLocalUsers();try{localStorage.setItem(LOCAL_USERS_KEY,JSON.stringify(localUsers));}catch(e){console.warn('Local profile could not be saved.',e);}validateAndRepairDB();updateUserBadge();}refreshUI();}
 window.addEventListener('storage',e=>{if(e.key===LOCAL_DB_KEY&&e.newValue){try{db=normalizeDatabaseSnapshot(JSON.parse(e.newValue));validateAndRepairDB();refreshUI();}catch(err){console.warn('Updated records could not be read.',err);}}else if(e.key===LOCAL_USERS_KEY){localUsers=loadLocalUsers();if(currentTab==='users')renderUsersTable();}});
-function saveDB(){calculateNextSequenceNumbers();db._lastUpdated=Date.now();try{localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(db));return true;}catch(e){showLocalStorageNotice('Local offline mode.');return false;}}
+function saveDB(){calculateNextSequenceNumbers();db._lastUpdated=Date.now();try{localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(db));return true;}catch(e){showLocalStorageNotice('Could not save data locally. Check available browser storage.');return false;}}
 let forcedDeviceMode = 'auto';
 function detectAndApplyDeviceLayout() {
     const root = document.getElementById('htmlRoot');
@@ -8108,25 +8094,13 @@ Status: Payment Received - Pending Approval`,
             }
 
             function sendTripReminderWhatsApp() {
-                if (!currentPreviewTicket) return;
-                const t = currentPreviewTicket;
-                const targetPhone = formatPhoneForWhatsApp(t.phone);
-                if (!targetPhone) { alert('رقم هاتف الراكب غير مسجل!'); return; }
-                const msg = `مرحباً أ/ ${t.name}،\nنذكركم بموعد رحلتكم مع *شركة وادي بناء للنقل الدولي*:\n• رقم التذكرة: #${t.id}\n• المسار: ${t.origin} ➔ ${t.destination}\n• تاريخ الرحلة: ${t.date}\n• وقت الحضور المعتمد: ${t.reportingTime || '4:00 عصراً'}\nنتمنى لكم رحلة سعيدة وآمنة.`;
-                alert('Local offline mode.');
+                alert('WhatsApp sharing is disabled in offline mode.');
             }
 
             function sendCargoReceiverWhatsApp() {
-                if (!currentPreviewCargo) return;
-                const c = currentPreviewCargo;
-                const targetPhone = formatPhoneForWhatsApp(c.receiverPhone);
-                if (!targetPhone) { alert('رقم هاتف المستلم غير مسجل!'); return; }
-                const itemsSummary = (c.items || []).map(i => `${i.desc} (${i.qty})`).join('، ');
-                const msg = `مرحباً أ/ ${c.receiver}،\nتم تسجيل شحنة باسمكم لدى *شركة وادي بناء للنقل الدولي*:\n• رقم الشحنة: #${c.id}\n• المرسل: ${c.sender}\n• المحتويات: ${itemsSummary}\n• حالة الدفع: ${c.paymentStatus} (${c.grandTotal} AED)\nسنوافيكم فور وصول الشحنة بإذن الله.`;
-                alert('Local offline mode.');
+                alert('WhatsApp sharing is disabled in offline mode.');
             }
 
-            // ================= عرض تفاصيل الرحلة (التفرع: التذاكر / فواتير الشحن + إدارة الرحلات المغادرة) =================
             let activeTripModalId = null;
             let activeTripModalMode = 'ops'; // 'ops' أو 'finance'
 
@@ -8425,7 +8399,31 @@ Status: Payment Received - Pending Approval`,
             }
 
             // ================= إدارة المستخدمين =================
-async function handleSaveUser(event){event.preventDefault();if(!canManageSystemUsers()){alert('Local offline mode.');return;}const original=document.getElementById('userEditOriginalName').value,username=document.getElementById('manageUsername').value.trim().toLowerCase(),fullName=document.getElementById('manageFullName').value.trim()||username,phone=document.getElementById('managePhone').value.trim(),role=document.getElementById('manageRole').value,branch=document.getElementById('manageBranch').value;if(!username){alert('Local offline mode.');return;}if(phone.replace(/\D/g,'').length<7){alert('Local offline mode.');return;}if(!canAssignUserRole(role)){alert('Local offline mode.');return;}const users=[...localUsers],idx=original?users.findIndex(x=>x.username===original):-1;if(users.some((x,i)=>i!==idx&&String(x.username).toLowerCase()===username)){alert('Local offline mode.');return;}if(original&&(idx<0||!canManageUserTarget(users[idx]))){alert('Local offline mode.');return;}const u={...(idx>=0?users[idx]:{}),uid:idx>=0?users[idx].uid:`local-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,username,fullName,role,branch,phone,active:idx>=0?users[idx].active!==false:true,hidden:false};if(idx>=0)users[idx]=u;else users.push(u);try{await saveLocalUsers(users);await writeUserAuditLog(idx>=0?'UPDATE_USER':'CREATE_USER',username,{role,branch});resetUserForm();renderUsersTable();alert(idx>=0?'Local offline mode.':'Local offline mode.');}catch(e){alert(e.message||'Local offline mode.');}}
+async function handleSaveUser(event) {
+    event.preventDefault();
+    if (!canManageSystemUsers()) { alert('You do not have permission to manage local profiles.'); return; }
+    const original = document.getElementById('userEditOriginalName').value;
+    const username = document.getElementById('manageUsername').value.trim().toLowerCase();
+    const fullName = document.getElementById('manageFullName').value.trim() || username;
+    const phone = document.getElementById('managePhone').value.trim();
+    const role = document.getElementById('manageRole').value;
+    const branch = document.getElementById('manageBranch').value;
+    if (!username) { alert('Enter a username.'); return; }
+    if (phone.replace(/\D/g, '').length < 7) { alert('Enter a valid phone number with at least seven digits.'); return; }
+    if (!canAssignUserRole(role)) { alert('You cannot assign this role.'); return; }
+    const users = [...localUsers];
+    const index = original ? users.findIndex(user => user.username === original) : -1;
+    if (users.some((item, i) => i !== index && String(item.username).toLowerCase() === username)) { alert('That username already exists.'); return; }
+    if (original && (index < 0 || !canManageUserTarget(users[index]))) { alert('The local profile is missing or cannot be edited.'); return; }
+    const profile = { ...(index >= 0 ? users[index] : {}), uid: index >= 0 ? users[index].uid : `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, username, fullName, role, branch, phone, active: index >= 0 ? users[index].active !== false : true, hidden: false };
+    if (index >= 0) users[index] = profile; else users.push(profile);
+    try {
+        await saveLocalUsers(users);
+        await writeUserAuditLog(index >= 0 ? 'UPDATE_USER' : 'CREATE_USER', username, { role, branch });
+        resetUserForm(); renderUsersTable();
+        alert(index >= 0 ? 'Local profile updated.' : 'Local profile created.');
+    } catch (error) { alert(error.message || 'Could not save the local profile.'); }
+}
             function editUser(username) {
                 if (!canManageSystemUsers()) return;
                 let users = [...localUsers];

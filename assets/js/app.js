@@ -151,7 +151,6 @@ const translations = {
     en: {
         htmlDir: 'ltr', htmlLang: 'en',
         pageTitle: 'Wadi Bina Overland Transport | Unified System & Dashboard',
-        lgTitle: 'Unified System Login',
         headTitle: 'Wadi Bina Overland Transport', headSub: 'Unified System — local storage',
         btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF',
         tDashboard: 'Dashboard', tPassengers: 'Tickets & Passengers', tCargo: 'Cargo Invoices', tFin: 'Financial Management',

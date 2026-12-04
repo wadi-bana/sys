@@ -916,7 +916,6 @@
                     <div>
                         <label id="managerPortalUsernameLabel" for="managerPortalUsername" class="block text-xs font-bold text-zinc-300 mb-2">اسم المستخدم</label>
                         <input id="managerPortalUsername" type="text" required autocomplete="username" maxlength="60"
-                            pattern="[A-Za-z0-9][A-Za-z0-9._+-]{0,58}[A-Za-z0-9]?"
                             class="w-full bg-darkbg border border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-100 outline-none"
                             placeholder="اسم المستخدم الإداري">
                     </div>
@@ -3573,7 +3572,6 @@
                                 <div>
                                     <label class="block text-xs text-zinc-400 mb-1 font-bold">اسم المستخدم</label>
                                     <input type="text" id="manageUsername" required maxlength="60"
-                                        pattern="[A-Za-z0-9](?:[A-Za-z0-9._+-]{0,58}[A-Za-z0-9])?"
                                         class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-xs text-zinc-100"
                                         placeholder="اسم المستخدم">
                                 </div>
@@ -3931,6 +3929,8 @@
                 const serialized = {
                     fullName: String(profile.fullName || profile.username || '').trim(),
                     username: String(profile.username || '').trim(),
+                    authEmail: String(profile.authEmail || '').trim(),
+                    loginAliases: Array.isArray(profile.loginAliases) ? profile.loginAliases : [],
                     role: ROLE_FIREBASE_VALUES[profile.role] || profile.role,
                     branchId: branchCode,
                     active: profile.active !== false,
@@ -3943,11 +3943,15 @@
 
             function getAuthEmailForUsername(username) {
                 const normalized = String(username || '').trim().toLowerCase();
-                if (!/^[a-z0-9](?:[a-z0-9._+-]{0,58}[a-z0-9])?$/.test(normalized)
-                    || normalized.includes('..')) {
-                    throw new Error('اسم المستخدم للدخول يجب أن يكون من 1 إلى 60 حرفاً إنجليزياً أو رقماً، ويمكن استخدام . _ + - بين الأحرف.');
+                if (!normalized) throw new Error('اسم المستخدم مطلوب.');
+                if (/^[a-z0-9](?:[a-z0-9._+-]{0,58}[a-z0-9])?$/.test(normalized)
+                    && !normalized.includes('..')) {
+                    return `${normalized}@${AUTH_EMAIL_DOMAIN}`;
                 }
-                return `${normalized}@${AUTH_EMAIL_DOMAIN}`;
+                if (normalized.length > 60) throw new Error('اسم المستخدم لا يجوز أن يتجاوز 60 حرفاً.');
+                const encoded = btoa(unescape(encodeURIComponent(normalized)))
+                    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                return `u-${encoded}@${AUTH_EMAIL_DOMAIN}`;
             }
 
             function getUserManagementAuth() {
@@ -4469,7 +4473,22 @@
                 loginButton.textContent = currentLang === 'ar' ? 'جاري التحقق...' : 'Verifying...';
                 try {
                     if (!username || !password) throw new Error('أدخل اسم المستخدم وكلمة المرور.');
-                    await signInWithEmailAndPassword(firebaseAuth, getAuthEmailForUsername(username), password);
+                    const snapshot = await get(ref(rtdb, 'users'));
+                    if (!snapshot.exists()) throw new Error('لا توجد حسابات مسجلة في النظام.');
+                    const profileMatch = Object.entries(snapshot.val()).find(([, profile]) => {
+                        const aliases = Array.isArray(profile.loginAliases) ? profile.loginAliases : [];
+                        return [profile.username, ...aliases].some(alias =>
+                            String(alias || '').trim().toLocaleLowerCase('ar') === username.toLocaleLowerCase('ar')
+                        );
+                    });
+                    if (!profileMatch) throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة.');
+                    const [, profile] = profileMatch;
+                    if (profile.active !== true) throw new Error('هذا الحساب موقوف أو غير مفعّل.');
+                    await signInWithEmailAndPassword(
+                        firebaseAuth,
+                        profile.authEmail || getAuthEmailForUsername(profile.username || username),
+                        password
+                    );
                     const uid = firebaseAuth.currentUser?.uid;
                     if (!uid) throw new Error('تعذر إنشاء جلسة Firebase للحساب.');
                     await activateAuthenticatedUser(uid);
@@ -4509,7 +4528,19 @@
                 const password = loginPassInput?.value || '';
                 try {
                     if (!username || !password) throw new Error('أدخل اسم المستخدم وكلمة المرور.');
-                    await signInWithEmailAndPassword(firebaseAuth, getAuthEmailForUsername(username), password);
+                    const snapshot = await get(ref(rtdb, 'users'));
+                    if (!snapshot.exists()) throw new Error('لا توجد حسابات مسجلة في النظام.');
+                    const profileMatch = Object.entries(snapshot.val()).find(([, profile]) => {
+                        const aliases = Array.isArray(profile.loginAliases) ? profile.loginAliases : [];
+                        return [profile.username, ...aliases].some(alias =>
+                            String(alias || '').trim().toLocaleLowerCase('ar') === username.toLocaleLowerCase('ar')
+                        );
+                    });
+                    if (!profileMatch) throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة.');
+                    const [, profile] = profileMatch;
+                    if (profile.active !== true) throw new Error('هذا الحساب موقوف أو غير مفعّل.');
+                    const authEmail = profile.authEmail || getAuthEmailForUsername(profile.username || username);
+                    await signInWithEmailAndPassword(firebaseAuth, authEmail, password);
                     const uid = firebaseAuth.currentUser?.uid;
                     if (!uid) throw new Error('تعذر إنشاء جلسة Firebase للحساب.');
                     sessionStorage.removeItem('wadiBanaManagerPortal');
@@ -9590,6 +9621,8 @@ Status: Payment Received - Pending Approval`,
                             uid: createdAuthUser.uid,
                             username,
                             fullName,
+                            authEmail: getAuthEmailForUsername(username),
+                            loginAliases: [username],
                             role,
                             branch,
                             active: true,
@@ -9638,16 +9671,17 @@ Status: Payment Received - Pending Approval`,
                     alert('لا تملك صلاحية تعديل هذا الحساب أو أنه خارج نطاق فرعك.');
                     return;
                 }
-                if (username !== String(previous.username || '').toLowerCase()) {
-                    alert('تغيير اسم الدخول يتطلب تعديله يدوياً في Firebase Console.');
-                    return;
-                }
                 if (password) {
                     alert('تغيير كلمة مرور مستخدم آخر غير متاح على الخطة المجانية؛ غيّرها يدوياً من Firebase Console.');
                     return;
                 }
+                const previousUsername = String(previous.username || '').trim();
+                const loginAliases = Array.isArray(previous.loginAliases) ? previous.loginAliases : [];
                 users[idx] = {
                     ...previous,
+                    username,
+                    authEmail: previous.authEmail || getAuthEmailForUsername(previousUsername || username),
+                    loginAliases: [...new Set([...loginAliases, previousUsername, username].filter(Boolean))],
                     fullName,
                     role,
                     branch,
@@ -9681,7 +9715,7 @@ Status: Payment Received - Pending Approval`,
                 }
                 document.getElementById('userEditOriginalName').value = u.username;
                 document.getElementById('manageUsername').value = u.username;
-                document.getElementById('manageUsername').disabled = true;
+                document.getElementById('manageUsername').disabled = false;
                 document.getElementById('manageFullName').value = u.fullName || u.username;
                 document.getElementById('managePhone').value = u.phone || '';
                 document.getElementById('managePassword').value = '';

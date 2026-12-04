@@ -481,7 +481,8 @@ async function handleLogin(e) {
         if (!snapshot.exists()) throw new Error('لا توجد حسابات مسجلة في النظام.');
         const users = snapshot.val();
         const match = Object.entries(users).find(([, profile]) =>
-            String(profile.username || '').trim().toLocaleLowerCase('ar') === username.toLocaleLowerCase('ar')
+            [profile.username, ...(Array.isArray(profile.loginAliases) ? profile.loginAliases : [])]
+                .some(alias => String(alias || '').trim().toLocaleLowerCase('ar') === username.toLocaleLowerCase('ar'))
         );
         if (!match) throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة.');
         const [uid, profile] = match;

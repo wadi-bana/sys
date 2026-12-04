@@ -913,7 +913,6 @@
                     <div>
                         <label id="managerPortalUsernameLabel" for="managerPortalUsername" class="block text-xs font-bold text-zinc-300 mb-2">اسم المستخدم</label>
                         <input id="managerPortalUsername" type="text" required autocomplete="username" maxlength="60"
-                            pattern="[A-Za-z0-9][A-Za-z0-9._+-]{0,58}[A-Za-z0-9]?"
                             class="w-full bg-darkbg border border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-100 outline-none"
                             placeholder="اسم المستخدم الإداري">
                     </div>
@@ -3546,7 +3545,6 @@
                                 <div>
                                     <label class="block text-xs text-zinc-400 mb-1 font-bold">اسم المستخدم</label>
                                     <input type="text" id="manageUsername" required maxlength="60"
-                                        pattern="[A-Za-z0-9](?:[A-Za-z0-9._+-]{0,58}[A-Za-z0-9])?"
                                         class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-xs text-zinc-100"
                                         placeholder="اسم المستخدم">
                                 </div>
@@ -9228,16 +9226,16 @@ Status: Payment Received - Pending Approval`,
                     alert('لا تملك صلاحية تعديل هذا الحساب أو أنه خارج نطاق فرعك.');
                     return;
                 }
-                if (username !== String(previous.username || '').toLowerCase()) {
-                    alert('تغيير اسم الدخول يتطلب تعديله يدوياً في Firebase Console.');
-                    return;
-                }
                 if (password) {
                     alert('تغيير كلمة مرور مستخدم آخر غير متاح على الخطة المجانية؛ غيّرها يدوياً من Firebase Console.');
                     return;
                 }
+                const previousUsername = String(previous.username || '').trim();
+                const loginAliases = Array.isArray(previous.loginAliases) ? previous.loginAliases : [];
                 users[idx] = {
                     ...previous,
+                    username,
+                    loginAliases: [...new Set([...loginAliases, previousUsername, username].filter(Boolean))],
                     fullName,
                     role,
                     branch,
@@ -9270,7 +9268,7 @@ Status: Payment Received - Pending Approval`,
                 }
                 document.getElementById('userEditOriginalName').value = u.username;
                 document.getElementById('manageUsername').value = u.username;
-                document.getElementById('manageUsername').disabled = true;
+                document.getElementById('manageUsername').disabled = false;
                 document.getElementById('manageFullName').value = u.fullName || u.username;
                 document.getElementById('managePhone').value = u.phone || '';
                 document.getElementById('managePassword').value = '';

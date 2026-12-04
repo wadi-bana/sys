@@ -6,21 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="pageTitle">تسجيل الدخول وإدارة المستخدمين | شركة وادي بناء</title>
 <!-- Tailwind CSS -->
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
 
     <!-- PDF.js -->
-    
-    
+
+
 
     <!-- JsBarcode Library -->
-    
+
 
     <style id="dynamicPrintPageStyle">
         @page {
@@ -844,10 +844,10 @@
 <body class="bg-darkbg text-zinc-100 min-h-screen flex flex-col justify-between selection:bg-gold selection:text-black">
 
     <!-- LOGIN MODAL -->
-    
 
-    <!-- CHANGE PASSWORD MODAL -->
-    
+
+
+
 
     <!-- PREVIEW TICKET MODAL (A5) -->
     <div class="modal-overlay hidden" id="ticketPreviewModal">
@@ -1615,7 +1615,7 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">
-                    
+
                     <button onclick="toggleDeviceLayoutMode()" id="deviceModeBtn"
                         title="تبديل تلقائي/يدوي بين وضع الأندرويد والديسك توب"
                         class="bg-zinc-800 text-emerald-400 border border-emerald-500/30 px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-zinc-700 transition">
@@ -1654,7 +1654,7 @@
                     </div>
                 </div>
 
-                
+
 
                 <div class="text-[10px] text-zinc-500 text-center pt-1">
                     شركة وادي بناء للنقل الدولي © 2026
@@ -3425,10 +3425,8 @@
                                 (مخصصة للحساب الإداري)</span>
                         </h3>
 
-                        
-                        <p class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs leading-6 text-amber-100">
-                            ضمن local storage Spark يمكن تعديل بيانات الملف وإيقاف الحساب من هنا. تغيير اسم الدخول أو كلمة مرور مستخدم آخر أو حذف حسابه يتم يدوياً من ??????? ?????? ??????؛ يمكن للمستخدم تغيير كلمة مروره بنفسه بعد تسجيل الدخول.
-                        </p>
+
+                        <p class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs leading-6 text-amber-100">User profiles are stored locally; no passwords or sign-in are used.</p>
 
                         <form id="userForm" onsubmit="handleSaveUser(event)"
                             class="bg-darkbg p-4 rounded-xl border border-zinc-800 space-y-3">
@@ -3766,22 +3764,22 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     htmlDir: 'rtl', htmlLang: 'ar',
                     pageTitle: 'شركة وادي بناء للنقل الدولي | لوحة التحكم والنظام الموحد',
                     lgTitle: 'تسجيل الدخول للنظام الموحد',
-                    lgSub: 'أدخل بيانات الحساب المعتمدة للوصول للوحة التحكم',
-                       
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
+
+
+
+
+
+
+
+
+
+
+
+
                     localProfileLabel: 'تم التعرف على الحساب:',
-                    recoveryTitle: 'استعادة كلمة المرور',
-                    recoveryDescription: 'Local offline mode.',
-                    
+
+
+
                     headTitle: 'شركة وادي بناء للنقل الدولي', headSub: 'النظام الموحد الشامل (local storage v13.2.0)',
                     btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF', 
                     tDashboard: 'لوحة التحكم', tPassengers: 'التذاكر والركاب', tCargo: 'فواتير الشحن', tFin: 'الإدارة المالية',
@@ -3833,23 +3831,23 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
                     htmlDir: 'ltr', htmlLang: 'en',
                     pageTitle: 'Wadi Bina Overland Transport | Unified System & Dashboard',
                     lgTitle: 'Unified System Login',
-                    lgSub: 'Enter approved credentials to access the control panel',
-                       
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
+
+
+
+
+
+
+
+
+
+
+
+
                     localProfileLabel: 'Account identified:',
-                    recoveryTitle: 'Password recovery',
-                    recoveryDescription: 'Local offline mode.',
-                    
-                    
+
+
+
+
                     headTitle: 'Wadi Bina Overland Transport', headSub: 'Comprehensive Unified System (local storage v13.2.0)',
                     btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF', 
                     tDashboard: 'Dashboard', tPassengers: 'Tickets & Passengers', tCargo: 'Cargo Invoices', tFin: 'Financial Management',
@@ -4134,7 +4132,7 @@ try{const profile=JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY)||'null');if
             }
 
 function activateAuthenticatedUser(){currentUser={...LOCAL_MANAGER_PROFILE};activeLocalUid=LOCAL_MANAGER_PROFILE.uid;updateUserBadge();initSync();return Promise.resolve();}
- 
+
  function showLocalStorageNotice(message){console.warn(message);}
 function updateUserBadge(){const badge=document.getElementById('userInfoBadge');if(badge)badge.textContent=`${currentUser.fullName} \u2014 ${currentUser.role} \u2014 ${currentUser.branch}`;['tab-drivers','tab-financials','tab-salaries','tab-users'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));const f=document.getElementById('managerBranchFilterContainer');if(f)f.classList.remove('hidden');applyUserManagementBranchScope();applyUserManagementRoleScope();}
             function calculateNextSequenceNumbers() {
@@ -4277,7 +4275,7 @@ window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge
                     const tkt = (db.passengers || []).find(x => String(x.id) === String(dlId));
                     if (tkt) {
                         autoDownloadHandled = true;
-                        
+
                         previewTicketImage(tkt.id);
                         setTimeout(() => {
                             downloadCapturedImage('ticketCaptureArea', getTicketFileName(tkt));
@@ -4287,7 +4285,7 @@ window.onload=function(){initSync();detectAndApplyDeviceLayout();updateUserBadge
                     const crg = (db.cargo || []).find(x => String(x.id) === String(dlId));
                     if (crg) {
                         autoDownloadHandled = true;
-                        
+
                         previewCargoImage(crg.id);
                         setTimeout(() => {
                             downloadCapturedImage('cargoCaptureArea', getCargoFileName(crg));
@@ -7640,7 +7638,7 @@ Status: Payment Received - Pending Approval`,
                 <html dir="rtl" lang="ar">
                 <head>
                     <title>كشف تأشيرات العبور - Oman eVisa</title>
-                    
+
                     <style>
                         body { font-family: 'Cairo', sans-serif; padding: 15px; color: #111; }
                         h2 { margin: 0 0 5px 0; color: #991b1b; }

@@ -56,59 +56,6 @@
 
 <body class="bg-darkbg text-zinc-100 min-h-screen flex flex-col justify-between selection:bg-gold selection:text-black">
 
-    <!-- LOGIN MODAL -->
-    <div class="modal-overlay" id="loginOverlay">
-        <div class="modal-card" style="max-width: 400px;">
-            <div class="text-center mb-4">
-                <img src="assets/images/wadi-bina-logo.jpeg" alt="شعار شركة وادي بناء"
-                    class="w-20 h-20 object-contain rounded-xl mx-auto border-2 border-gold shadow-lg mb-2">
-                <h2 id="lgTitle" class="text-xl font-black text-gold">تسجيل الدخول للنظام الموحد</h2>
-                <p id="lgSub" class="text-zinc-400 text-xs mt-1">أدخل بيانات الحساب المعتمدة للوصول للوحة التحكم</p>
-                <p id="cloudInitError" class="hidden text-red-400 text-xs mt-2" role="alert"></p>
-            </div>
-            <form onsubmit="handleLogin(event)">
-                <div class="mb-4">
-                    <label id="lgUserLbl" class="block text-xs font-bold text-zinc-300 mb-2">اسم المستخدم</label>
-                    <input type="text" id="loginUser" autocomplete="username"
-                        class="w-full bg-darkbg border border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-100 outline-none"
-                        required placeholder="اسم المستخدم">
-                </div>
-                <div class="mb-6">
-                    <label id="lgPassLbl" class="block text-xs font-bold text-zinc-300 mb-2">كلمة المرور</label>
-                    <input type="password" id="loginPass"
-                        class="w-full bg-darkbg border border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-100 outline-none"
-                        required autocomplete="current-password" placeholder="••••••••">
-                </div>
-                <button type="submit" id="lgBtn"
-                    class="w-full gold-gradient-bg text-black font-extrabold py-3 rounded-xl shadow-lg transition">دخول
-                    النظام</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- CHANGE PASSWORD MODAL -->
-    <div class="modal-overlay hidden" id="changePassModal">
-        <div class="modal-card" style="max-width: 400px;">
-            <div class="flex justify-between items-center border-b border-zinc-800 pb-3 mb-4">
-                <h3 class="text-gold font-bold text-sm"><i class="fa-solid fa-key ml-1"></i> تغيير كلمة المرور الخاصة بي
-                </h3>
-                <button onclick="closeModal('changePassModal')" class="text-zinc-400 hover:text-white"><i
-                        class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <form onsubmit="handleUserChangePassword(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-zinc-300 mb-1">كلمة المرور الجديدة</label>
-                    <input type="password" id="newPassInput" required
-                        class="w-full bg-darkbg border border-gold rounded-xl px-3 py-2 text-xs text-zinc-100 outline-none"
-                        placeholder="أدخل كلمة المرور الجديدة">
-                </div>
-                <button type="submit"
-                    class="w-full gold-gradient-bg text-black font-extrabold py-2.5 rounded-xl text-xs shadow">حفظ كلمة
-                    المرور</button>
-            </form>
-        </div>
-    </div>
-
     <!-- PREVIEW TICKET MODAL (A5) -->
     <div class="modal-overlay hidden" id="ticketPreviewModal">
         <div class="modal-card" style="max-width: 560px;">
@@ -777,7 +724,7 @@
             <div>
                 <h1 id="headTitle" class="text-base sm:text-lg font-black gold-gradient-text leading-tight">شركة وادي
                     بناء للنقل الدولي</h1>
-                <p id="headSub" class="text-[11px] text-zinc-400">النظام الموحد الشامل (Firebase v13.2.0)</p>
+                <p id="headSub" class="text-[11px] text-zinc-400">النظام الموحد الشامل — تخزين محلي</p>
             </div>
         </div>
     </header>
@@ -851,10 +798,6 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">
-                    <button onclick="openChangePasswordModal()"
-                        class="bg-zinc-800 text-amber-400 border border-amber-500/30 px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-zinc-700 transition">
-                        <i class="fa-solid fa-key"></i> <span id="btnChangePass">كلمة المرور</span>
-                    </button>
                     <button onclick="toggleDeviceLayoutMode()" id="deviceModeBtn"
                         title="تبديل تلقائي/يدوي بين وضع الأندرويد والديسك توب"
                         class="bg-zinc-800 text-emerald-400 border border-emerald-500/30 px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-zinc-700 transition">
@@ -893,10 +836,6 @@
                     </div>
                 </div>
 
-                <button onclick="handleLogout()" id="btnLogout"
-                    class="w-full bg-red-600/20 text-red-400 border border-red-600/30 px-3 py-2 rounded-xl text-xs font-extrabold hover:bg-red-600 hover:text-white transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
-                </button>
 
                 <div class="text-[10px] text-zinc-500 text-center pt-1">
                     شركة وادي بناء للنقل الدولي © 2026
@@ -2462,10 +2401,6 @@
                                         placeholder="اسم المستخدم">
                                 </div>
                                 <div>
-                                    <label class="block text-xs text-zinc-400 mb-1 font-bold">كلمة المرور</label>
-                                    <input type="password" id="managePassword" minlength="6"
-                                        class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-xs text-zinc-100"
-                                        placeholder="اختيارية عند التعديل">
                                 </div>
                                 <div>
                                     <label class="block text-xs text-zinc-400 mb-1 font-bold">الدور والصلاحية</label>
@@ -2521,20 +2456,7 @@
             </main>
         </div> <!-- End of sidebar + main wrapper -->
 
-        <script>
-            window.firebaseConfig = {
-                apiKey: "AIzaSyCX0AnjNnffeRCFGDugKeOI8k8adJC1aqs",
-                authDomain: "wadi-bana-b585b.firebaseapp.com",
-                databaseURL: "https://wadi-bana-b585b-default-rtdb.firebaseio.com",
-                projectId: "wadi-bana-b585b",
-                storageBucket: "wadi-bana-b585b.firebasestorage.app",
-                messagingSenderId: "57806694102",
-                appId: "1:57806694102:web:8b2f38f1b86c0240290b77",
-                measurementId: "G-DR3Y513XP9"
-            };
-        </script>
-
-        <!-- Main application logic and Firebase integration -->
+        <!-- Main application logic -->
         <script type="module" src="assets/js/app.js"></script>
 </body>
 

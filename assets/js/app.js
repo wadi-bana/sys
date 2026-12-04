@@ -1,36 +1,18 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, get, update } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
-
 const { jsPDF } = window.jspdf;
 
-const firebaseConfig = window.firebaseConfig;
-
-let useFirebase = true;
-let rtdb = null;
-let auth = null;
-let firebaseInitError = null;
-try {
-    const requiredFirebaseKeys = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
-    const missingFirebaseKeys = requiredFirebaseKeys.filter(key => !firebaseConfig?.[key]);
-    if (missingFirebaseKeys.length) {
-        throw new Error(`إعدادات Firebase ناقصة: ${missingFirebaseKeys.join(', ')}`);
-    }
-    const app = initializeApp(firebaseConfig);
-    rtdb = getDatabase(app);
-} catch (e) {
-    console.error("Firebase initialization failed:", e);
-    firebaseInitError = e;
-    useFirebase = false;
-}
-
-let currentUser = null;
-let activeAuthUid = null;
-let authActivationPromise = null;
+const LOCAL_DB_KEY = 'WADI_BINA_UNIFIED_DB';
+const LOCAL_USERS_KEY = 'WADI_BINA_USERS';
+const LOCAL_USER_ID = 'local-manager';
+let currentUser = {
+    uid: LOCAL_USER_ID,
+    username: 'مدير النظام المحلي',
+    fullName: 'مدير النظام المحلي',
+    role: 'مدير عام',
+    branch: 'جميع الفروع',
+    active: true
+};
 let currentLang = 'ar';
 let cloudUsers = [];
-let cloudUsersLoaded = false;
-let cloudDataLoaded = false;
-let cloudDataExists = false;
 let currentCargoAttachments = [];
 let currentTab = 'dashboard';
 let currentPreviewTicket = null;
@@ -69,124 +51,44 @@ function compareInvoiceIdsDesc(a, b) {
     return idB.localeCompare(idA, ['ar', 'en'], { numeric: true, sensitivity: 'base' });
 }
 
-const FIREBASE_ROLE_LABELS = {
-    owner: 'مالك',
-    gm: 'مدير عام',
-    chief_accountant: 'محاسب رئيسي',
-    branch_manager_accountant: 'مدير فرع ومحاسب',
-    branch_manager: 'مدير فرع',
-    branch_accountant: 'محاسب فرع',
-    employee: 'موظف'
-};
-const FIREBASE_BRANCH_LABELS = {
-    all: 'جميع الفروع',
-    ajman: 'فرع عجمان',
-    abudhabi: 'فرع ابوظبي',
-    yemen: 'فرع اليمن',
-    muscat: 'فرع عمان',
-    oman: 'فرع عمان',
-    ain: 'فرع العين',
-    mukalla: 'فرع اليمن',
-    aden: 'فرع اليمن'
-};
-const BRANCH_FIREBASE_VALUES = {
-    'جميع الفروع': 'all',
-    'فرع عجمان': 'ajman',
-    'فرع ابوظبي': 'abudhabi',
-    'فرع اليمن': 'yemen',
-    'فرع عمان': 'muscat'
-};
-const ROLE_FIREBASE_VALUES = Object.fromEntries(
-    Object.entries(FIREBASE_ROLE_LABELS).map(([key, value]) => [value, key])
-);
-ROLE_FIREBASE_VALUES['محاسب'] = 'chief_accountant';
-
 function normalizeUserProfile(profile, uid) {
-    const role = profile.role || 'employee';
     return {
         ...profile,
         uid,
         username: profile.username || profile.fullName || profile.name || uid,
         fullName: profile.fullName || profile.name || profile.username || '',
-        role: FIREBASE_ROLE_LABELS[role] || role,
-        branch: FIREBASE_BRANCH_LABELS[profile.branchId || profile.branch]
-            || profile.branch
-            || profile.branchId
-            || 'فرع عجمان',
+        role: profile.role || 'موظف',
+        branch: profile.branch || 'فرع عجمان',
         active: profile.active === true,
         hidden: profile.hidden === true
     };
 }
 
 function serializeUserProfile(profile) {
-    const branchCode = BRANCH_FIREBASE_VALUES[profile.branch]
-        || (FIREBASE_BRANCH_LABELS[profile.branchId] ? profile.branchId : null)
-        || 'ajman';
     return {
         fullName: String(profile.fullName || profile.username || '').trim(),
         username: String(profile.username || '').trim(),
-        role: ROLE_FIREBASE_VALUES[profile.role] || profile.role,
-        branchId: branchCode,
+        role: profile.role,
+        branch: profile.branch || 'فرع عجمان',
         active: profile.active !== false,
         hidden: profile.hidden === true,
-        passwordHash: profile.passwordHash || null
+        uid: profile.uid
     };
 }
 
-async function hashPassword(password) {
-    const bytes = new TextEncoder().encode(password);
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest))
-        .map(byte => byte.toString(16).padStart(2, '0'))
-        .join('');
-}
-
 const INITIAL_ACCOUNTS = [
-    { uid: 'mahmoud', username: 'محمود', fullName: 'محمود', passwordHash: 'a76b7f25b6ba5ec51bd9fa42f4143b63c2495996e783baa4d9f8459d314f6ad2', role: 'gm', branchId: 'ajman', active: true, hidden: false },
-    { uid: 'waleed', username: 'وليد السيد', fullName: 'وليد السيد', passwordHash: 'b7c3dcf3bb9a9eeefec921a03819e07c9bad0ce8dd371e530261c03cf7150869', role: 'gm', branchId: 'ajman', active: true, hidden: false },
-    { uid: 'yusef', username: 'يوسف', fullName: 'يوسف', passwordHash: 'f5dfd31b60d8dc4679de7826a5439b063611e4092bdd97cde54da57fa74c2adf', role: 'branch_manager_accountant', branchId: 'yemen', active: true, hidden: false },
-    { uid: 'khaled', username: 'خالد', fullName: 'خالد', passwordHash: '565699a978ccd96c3414123f607975aeeaa051b7780d8e387f4195324fb59e03', role: 'gm', branchId: 'ajman', active: true, hidden: false }
+    { uid: 'mahmoud', username: 'محمود', fullName: 'محمود', role: 'مدير عام', branch: 'فرع عجمان', active: true },
+    { uid: 'waleed', username: 'وليد السيد', fullName: 'وليد السيد', role: 'مدير عام', branch: 'فرع عجمان', active: true },
+    { uid: 'yusef', username: 'يوسف', fullName: 'يوسف', role: 'موظف', branch: 'فرع اليمن', active: true },
+    { uid: 'khaled', username: 'خالد', fullName: 'خالد', role: 'مدير عام', branch: 'فرع عجمان', active: true }
 ];
 
-async function ensureInitialAccounts() {
-    if (!useFirebase || !rtdb) return;
-    try {
-        const snapshot = await get(ref(rtdb, 'users'));
-        const existing = snapshot.exists() ? (snapshot.val() || {}) : {};
-        const updates = {};
-        for (const account of INITIAL_ACCOUNTS) {
-            const profile = existing[account.uid];
-            if (profile) {
-                updates[account.uid] = {
-                    ...profile,
-                    username: account.username,
-                    fullName: account.fullName,
-                    passwordHash: account.passwordHash,
-                    password: null,
-                    role: account.role,
-                    branchId: account.branchId,
-                    active: account.active,
-                    hidden: account.hidden,
-                    authEnabled: true
-                };
-                continue;
-            }
-            updates[account.uid] = {
-                username: account.username,
-                fullName: account.fullName,
-                passwordHash: account.passwordHash,
-                role: account.role,
-                branchId: account.branchId,
-                active: account.active,
-                hidden: account.hidden
-            };
-        }
-        if (Object.keys(updates).length) {
-            await update(ref(rtdb, 'users'), updates);
-        }
-    } catch (error) {
-        console.warn('تعذر تهيئة حسابات المستخدمين:', error);
-    }
+function ensureInitialAccounts() {
+    const stored = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || 'null');
+    cloudUsers = Array.isArray(stored) && stored.length
+        ? stored.map(user => normalizeUserProfile(user, user.uid || user.username))
+        : INITIAL_ACCOUNTS.map(user => normalizeUserProfile(user, user.uid));
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(cloudUsers.map(serializeUserProfile)));
 }
 
 const standardDriverItems = [
@@ -239,11 +141,8 @@ const translations = {
     ar: {
         htmlDir: 'rtl', htmlLang: 'ar',
         pageTitle: 'شركة وادي بناء للنقل الدولي | لوحة التحكم والنظام الموحد',
-        lgTitle: 'تسجيل الدخول للنظام الموحد',
-        lgSub: 'أدخل بيانات الحساب المعتمدة للوصول للوحة التحكم',
-        lgUserLbl: 'اسم المستخدم', loginUser: 'اسم المستخدم', lgPassLbl: 'كلمة المرور', lgBtn: 'دخول النظام',
-        headTitle: 'شركة وادي بناء للنقل الدولي', headSub: 'النظام الموحد الشامل (Firebase v13.2.0)',
-        btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF', btnLogout: 'خروج',
+        headTitle: 'شركة وادي بناء للنقل الدولي', headSub: 'النظام الموحد الشامل — تخزين محلي',
+        btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF',
         tDashboard: 'لوحة التحكم', tPassengers: 'التذاكر والركاب', tCargo: 'فواتير الشحن', tFin: 'الإدارة المالية',
         searchPh: 'بحث ذكي: رقم البوليصة، اسم العميل، أو الصنف...', btnResetSearch: 'إلغاء',
         lblStat1: 'إجمالي حجوزات الركاب', lblStat3: 'إجمالي المصروفات العامة', lblStat4: 'صافي رصيد الصندوق العام',
@@ -253,10 +152,8 @@ const translations = {
         htmlDir: 'ltr', htmlLang: 'en',
         pageTitle: 'Wadi Bina Overland Transport | Unified System & Dashboard',
         lgTitle: 'Unified System Login',
-        lgSub: 'Enter approved credentials to access the control panel',
-        lgUserLbl: 'Username', loginUser: 'Username', lgPassLbl: 'Password', lgBtn: 'Login',
-        headTitle: 'Wadi Bina Overland Transport', headSub: 'Comprehensive Unified System (Firebase v13.2.0)',
-        btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF', btnLogout: 'Logout',
+        headTitle: 'Wadi Bina Overland Transport', headSub: 'Unified System — local storage',
+        btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF',
         tDashboard: 'Dashboard', tPassengers: 'Tickets & Passengers', tCargo: 'Cargo Invoices', tFin: 'Financial Management',
         searchPh: 'Smart search: Policy No, Client name, Item...', btnResetSearch: 'Reset',
         lblStat1: 'Total Passenger Bookings', lblStat3: 'Total General Expenses', lblStat4: 'Net Cash Box Balance',
@@ -412,8 +309,6 @@ function applyLanguage() {
         if (el) {
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                 if (el.placeholder) el.placeholder = t[key];
-            } else if (key === 'btnLogout') {
-                el.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> ${t[key]}`;
             } else {
                 el.innerText = t[key];
             }
@@ -423,125 +318,22 @@ function applyLanguage() {
     refreshUI();
 }
 
-async function activateAuthenticatedUser(profileUid) {
-    if (activeAuthUid === profileUid && currentUser) return;
-    if (authActivationPromise) return authActivationPromise;
-
-    authActivationPromise = (async () => {
-        const snapshot = await get(ref(rtdb, `users/${profileUid}`));
-        if (!snapshot.exists()) {
-            throw new Error('لا يوجد ملف صلاحيات لهذا الحساب.');
-        }
-
-        const profile = snapshot.val();
-        if (profile.active !== true) {
-            throw new Error('هذا الحساب موقوف أو غير مفعّل في Firebase.');
-        }
-
-        currentUser = normalizeUserProfile(profile, profileUid);
-        activeAuthUid = profileUid;
-        auth = { currentUser: { uid: profileUid } };
-        sessionStorage.setItem('wadiBanaActiveUid', profileUid);
-        document.getElementById('cloudInitError')?.classList.add('hidden');
-        updateUserBadge();
-        initSync();
-    })();
-
-    try {
-        await authActivationPromise;
-    } catch (error) {
-        currentUser = null;
-        activeAuthUid = null;
-        auth = null;
-        sessionStorage.removeItem('wadiBanaActiveUid');
-        showCloudError(error.message);
-        throw error;
-    } finally {
-        authActivationPromise = null;
-    }
-}
-
-async function handleLogin(e) {
-    e.preventDefault();
-    if (!useFirebase || !rtdb) {
-        showCloudError('تعذر تهيئة Realtime Database.');
-        return;
-    }
-    const loginButton = document.getElementById('lgBtn');
-    const loginUserInput = document.getElementById('loginUser');
-    const loginPassInput = document.getElementById('loginPass');
-    if (loginButton) {
-        loginButton.disabled = true;
-        loginButton.textContent = 'جاري تسجيل الدخول...';
-    }
-    const username = String(loginUserInput?.value || '').trim();
-    const password = loginPassInput?.value || '';
-    try {
-        if (!username || !password) throw new Error('أدخل اسم المستخدم وكلمة المرور.');
-        const snapshot = await get(ref(rtdb, 'users'));
-        if (!snapshot.exists()) throw new Error('لا توجد حسابات مسجلة في النظام.');
-        const users = snapshot.val();
-        const match = Object.entries(users).find(([, profile]) =>
-            [profile.username, ...(Array.isArray(profile.loginAliases) ? profile.loginAliases : [])]
-                .some(alias => String(alias || '').trim().toLocaleLowerCase('ar') === username.toLocaleLowerCase('ar'))
-        );
-        if (!match) throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة.');
-        const [uid, profile] = match;
-        if (profile.active !== true) throw new Error('هذا الحساب موقوف أو غير مفعّل.');
-        const passwordHash = await hashPassword(password);
-        const validPassword = profile.passwordHash
-            ? profile.passwordHash === passwordHash
-            : profile.password === password;
-        if (!validPassword) throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة.');
-        if (!profile.passwordHash) {
-            await update(ref(rtdb, `users/${uid}`), { passwordHash, password: null });
-        }
-        await activateAuthenticatedUser(uid);
-        if (loginPassInput) loginPassInput.value = '';
-    } catch (error) {
-        showCloudError(error.message || 'تعذر تسجيل الدخول.');
-    } finally {
-        if (loginButton) {
-            loginButton.disabled = false;
-            loginButton.textContent = 'دخول النظام';
-        }
-    }
-}
-
-function handleLogout() {
-    syncUnsubscribers.forEach(unsubscribe => unsubscribe());
-    syncUnsubscribers = [];
-    isFirebaseInitialized = false;
-    activeAuthUid = null;
-    currentUser = null;
-    auth = null;
-    sessionStorage.removeItem('wadiBanaActiveUid');
-    location.reload();
-}
-
-function showCloudError(message) {
-    const errorEl = document.getElementById('cloudInitError');
-    if (!errorEl) return;
-    errorEl.textContent = message;
-    errorEl.classList.remove('hidden');
-}
-
-function reportFirebaseSyncError(message, error) {
-    console.error(message, error);
-    const permissionDenied = error?.code === 'PERMISSION_DENIED'
-        || /permission[_ ]denied/i.test(error?.message || '');
-    showCloudError(permissionDenied
-        ? `${message} رفضت قواعد Firebase العملية.`
-        : message);
-    if (permissionDenied) {
-        document.getElementById('loginOverlay').style.display = 'flex';
-    }
+function activateLocalUser() {
+    currentUser = {
+        uid: LOCAL_USER_ID,
+        username: 'مدير النظام المحلي',
+        fullName: 'مدير النظام المحلي',
+        role: 'مدير عام',
+        branch: 'جميع الفروع',
+        active: true
+    };
+    updateUserBadge();
+    initSync();
 }
 
 function updateUserBadge() {
     if (currentUser) {
         document.getElementById('userInfoBadge').innerText = `${currentUser.username} (${currentUser.role} - ${currentUser.branch || 'فرع عجمان'})`;
-        document.getElementById('loginOverlay').style.display = 'none';
 
         const privileged = canModifyFinancialsOrAccounts();
         const restrictedTabs = ['tab-drivers', 'tab-financials', 'tab-salaries'];
@@ -576,34 +368,6 @@ function updateUserBadge() {
         if (!privileged && restrictedModules.includes(currentTab)) {
             switchTab('dashboard');
         }
-    } else {
-        document.getElementById('loginOverlay').style.display = 'flex';
-    }
-}
-
-function openChangePasswordModal() {
-    document.getElementById('newPassInput').value = '';
-    document.getElementById('changePassModal').classList.remove('hidden');
-}
-
-async function handleUserChangePassword(e) {
-    e.preventDefault();
-    const newPass = document.getElementById('newPassInput').value.trim();
-    if (newPass.length < 6) {
-        alert('كلمة المرور يجب ألا تقل عن 6 أحرف أو أرقام.');
-        return;
-    }
-
-    try {
-        const passwordHash = await hashPassword(newPass);
-        await update(ref(rtdb, `users/${activeAuthUid}`), { passwordHash, password: null });
-        await writeUserAuditLog('CHANGE_PASSWORD', currentUser.username, { changedBy: currentUser.username });
-        document.getElementById('newPassInput').value = '';
-        alert('تم تغيير كلمة المرور بنجاح.');
-        closeModal('changePassModal');
-    } catch (error) {
-        console.error('Password update failed:', error);
-        alert('تعذر تغيير كلمة المرور.');
     }
 }
 
@@ -724,67 +488,29 @@ function validateAndRepairDB() {
     if (fixed) { saveDB(); }
 }
 
-let isSyncListenerAttached = false;
-let isFirebaseInitialized = false;
-let syncUnsubscribers = [];
-let hasPendingOfflineWrites = false;
+let localStorageListenerAttached = false;
 let isApplyingRemote = false;
 
-function sanitizeForFirebase(obj) {
+function sanitizeForStorage(obj) {
     return JSON.parse(JSON.stringify(obj, (key, value) => value === undefined ? null : value));
 }
 
 function pushCloudUsers(removedUserUids = []) {
-    if (!useFirebase || !rtdb || !activeAuthUid || !['مالك', 'مدير عام'].includes(currentUser?.role)) {
-        return Promise.reject(new Error('لا توجد صلاحية مصادقة لإدارة ملفات المستخدمين.'));
-    }
-    if (!navigator.onLine) return Promise.reject(new Error('لا يوجد اتصال بالإنترنت.'));
-    const profileUpdates = {};
-    cloudUsers.forEach(user => {
-        if (!user.uid) {
-            throw new Error('لا يمكن حفظ ملف مستخدم دون معرّف داخلي صالح.');
-        }
-        profileUpdates[user.uid] = sanitizeForFirebase(serializeUserProfile(user));
-    });
-    removedUserUids.forEach(uid => {
-        profileUpdates[uid] = null;
-    });
-    if (!Object.keys(profileUpdates).length) return Promise.resolve(true);
-    return update(ref(rtdb, 'users'), profileUpdates)
-        .then(() => {
-            cloudUsersLoaded = true;
-            return true;
-        })
-        .catch(error => {
-            console.error('Users sync push error:', error);
-            showCloudError('تعذر مزامنة المستخدمين مع Firebase. ستُعاد المحاولة عند عودة الاتصال.');
-            throw error;
-        });
+    cloudUsers = cloudUsers.filter(user => !removedUserUids.includes(user.uid));
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(cloudUsers.map(serializeUserProfile)));
+    return Promise.resolve(true);
 }
 
 function saveCloudUsers(users) {
-    if (users.some(user => !user.uid)) {
-        return Promise.reject(new Error('أنشئ حساب المستخدم أولاً من لوحة إدارة المستخدمين.'));
-    }
-    if (!activeAuthUid || !['مالك', 'مدير عام'].includes(currentUser?.role)) {
-        return Promise.reject(new Error('لا تملك صلاحية إدارة المستخدمين.'));
-    }
     const removedUsers = cloudUsers.filter(user => !users.some(next => next.uid === user.uid));
-    const previousUsers = cloudUsers;
     cloudUsers = users;
-    return pushCloudUsers(removedUsers.map(user => user.uid)).catch(error => {
-        cloudUsers = previousUsers;
-        renderUsersTable();
-        throw error;
-    });
+    return pushCloudUsers(removedUsers.map(user => user.uid));
 }
 
 function writeUserAuditLog(action, targetUsername, details = {}) {
-    if (!useFirebase || !rtdb) return Promise.resolve(false);
     const actor = currentUser ? (currentUser.fullName || currentUser.username) : 'النظام';
-    const logId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const entry = {
-        uid: activeAuthUid || null,
+        uid: LOCAL_USER_ID,
         actor,
         actorUsername: currentUser?.username || null,
         action,
@@ -792,11 +518,10 @@ function writeUserAuditLog(action, targetUsername, details = {}) {
         details,
         timestamp: Date.now()
     };
-    return set(ref(rtdb, `systemAuditLogs/${logId}`), sanitizeForFirebase(entry))
-        .catch(error => {
-            console.warn('تعذر تسجيل حركة إدارة المستخدمين:', error);
-            return false;
-        });
+    const logs = JSON.parse(localStorage.getItem('WADI_BINA_AUDIT_LOGS') || '[]');
+    logs.push(entry);
+    localStorage.setItem('WADI_BINA_AUDIT_LOGS', JSON.stringify(logs));
+    return Promise.resolve(true);
 }
 
 function normalizeArray(val) {
@@ -806,7 +531,7 @@ function normalizeArray(val) {
     return [];
 }
 
-function applyRemoteSnapshot(val) {
+function applyLocalSnapshot(val) {
     if (!val || isApplyingRemote) return;
     isApplyingRemote = true;
     try {
@@ -828,135 +553,31 @@ function applyRemoteSnapshot(val) {
         };
         validateAndRepairDB();
         refreshUI();
-        cloudDataLoaded = true;
         checkAutoDownloadFromUrl();
     } finally {
         isApplyingRemote = false;
     }
 }
 
-function pushLocalToFirebase() {
-    if (!useFirebase || !rtdb || !activeAuthUid || !navigator.onLine) {
-        hasPendingOfflineWrites = true;
-        return Promise.resolve(false);
-    }
-    const cleanPayload = sanitizeForFirebase(db);
-    return set(ref(rtdb, 'systemUnifiedData'), cleanPayload)
-        .then(() => {
-            hasPendingOfflineWrites = false;
-            return true;
-        })
-        .catch(err => {
-            hasPendingOfflineWrites = true;
-            reportFirebaseSyncError('تعذر مزامنة التغييرات مع Firebase.', err);
-            return false;
-        });
-}
-
-function forcePullFromFirebase() {
-    if (!useFirebase || !rtdb || !activeAuthUid || !navigator.onLine) return;
-    if (hasPendingOfflineWrites) {
-        pushLocalToFirebase();
-        return;
-    }
-    get(ref(rtdb, 'systemUnifiedData')).then((snapshot) => {
-        if (snapshot.exists()) {
-            const remoteVal = snapshot.val();
-            const remoteTs = remoteVal._lastUpdated || 0;
-            const localTs = db._lastUpdated || 0;
-            if (remoteTs >= localTs || !localTs) {
-                applyRemoteSnapshot(remoteVal);
-            } else {
-                pushLocalToFirebase();
-            }
-        }
-    }).catch(err => reportFirebaseSyncError('تعذر جلب بيانات النظام من Firebase.', err));
-}
-
 function initSync() {
-    if (!useFirebase || !rtdb) {
-        showCloudError('تعذر تهيئة Firebase. لم يتم تحميل بيانات محلية كبديل.');
-        return;
-    }
-    if (!activeAuthUid) {
-        showCloudError('سجّل الدخول قبل مزامنة البيانات.');
-        return;
-    }
-    if (isFirebaseInitialized) {
-        forcePullFromFirebase();
-        return;
-    }
-    isFirebaseInitialized = true;
-
-    syncUnsubscribers.push(onValue(ref(rtdb, '.info/connected'), (snap) => {
-        if (snap.val() === true) {
-            if (hasPendingOfflineWrites) {
-                pushLocalToFirebase();
-            } else {
-                forcePullFromFirebase();
-            }
-        }
-    }));
-
-    syncUnsubscribers.push(onValue(ref(rtdb, `users/${activeAuthUid}`), snapshot => {
-        const profile = snapshot.val();
-        if (!profile || profile.active !== true) {
-            showCloudError('تم إيقاف الحساب أو حذف ملف الصلاحيات.');
-            handleLogout();
-            return;
-        }
-        currentUser = normalizeUserProfile(profile, activeAuthUid);
-        updateUserBadge();
-    }, error => {
-        reportFirebaseSyncError('تعذر قراءة ملف صلاحيات الحساب من Firebase.', error);
-    }));
-
-    if (['مالك', 'مدير عام'].includes(currentUser.role)) {
-        syncUnsubscribers.push(onValue(ref(rtdb, 'users'), snapshot => {
-            const value = snapshot.val() || {};
-            cloudUsers = Object.entries(value)
-                .map(([uid, profile]) => normalizeUserProfile(profile, uid));
-            cloudUsersLoaded = true;
-            if (currentTab === 'users') renderUsersTable();
-        }, error => {
-            reportFirebaseSyncError('تعذر تحميل ملفات المستخدمين. تحقق من قواعد users في Firebase.', error);
-        }));
+    ensureInitialAccounts();
+    const stored = localStorage.getItem(LOCAL_DB_KEY);
+    if (stored) {
+        applyLocalSnapshot(JSON.parse(stored));
     } else {
-        cloudUsers = [];
-        cloudUsersLoaded = true;
+        saveDB(true);
     }
-
-    syncUnsubscribers.push(onValue(ref(rtdb, 'systemUnifiedData'), snapshot => {
-        const value = snapshot.val();
-        if (value) {
-            cloudDataExists = true;
-            cloudDataLoaded = true;
-            if (hasPendingOfflineWrites) {
-                pushLocalToFirebase();
-            } else {
-                applyRemoteSnapshot(value);
-            }
-        } else {
-            cloudDataExists = false;
-            cloudDataLoaded = true;
-            saveDB(true);
-            refreshUI();
-        }
-    }, (error) => {
-        reportFirebaseSyncError('تعذر تحميل بيانات النظام من Firebase. تحقق من قواعد systemUnifiedData.', error);
-    }));
-
-    if (!isSyncListenerAttached) {
-        isSyncListenerAttached = true;
-        document.addEventListener("visibilitychange", () => {
-            if (!document.hidden) forcePullFromFirebase();
-        });
-        window.addEventListener("focus", () => forcePullFromFirebase());
-        window.addEventListener("online", () => {
-            if (hasPendingOfflineWrites) {
-                pushLocalToFirebase();
-            } else {
-                forcePullFromFirebase();
+    if (!localStorageListenerAttached) {
+        localStorageListenerAttached = true;
+        window.addEventListener('storage', event => {
+            if (event.key === LOCAL_DB_KEY && event.newValue) {
+                applyLocalSnapshot(JSON.parse(event.newValue));
+            } else if (event.key === LOCAL_USERS_KEY && event.newValue) {
+                const profiles = JSON.parse(event.newValue);
+                cloudUsers = normalizeArray(profiles).map(profile =>
+                    normalizeUserProfile(profile, profile.uid || profile.username)
+                );
+                if (currentTab === 'users') renderUsersTable();
             }
         });
     }
@@ -969,9 +590,12 @@ function saveDB(forceImmediate = false) {
     if (isMahmoud()) {
         db._lastMahmoudOverride = Date.now();
     }
-    hasPendingOfflineWrites = true;
-    if (useFirebase && rtdb) pushLocalToFirebase();
-    else showCloudError('لا يمكن حفظ التغييرات لأن Firebase غير متاح.');
+    try {
+        localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(sanitizeForStorage(db)));
+    } catch (error) {
+        console.error('Could not save local system data:', error);
+        alert('تعذر حفظ البيانات محليًا. مساحة التخزين في المتصفح قد تكون ممتلئة.');
+    }
 }
 
 let forcedDeviceMode = 'auto';
@@ -1028,17 +652,17 @@ const inlineHandlerNames = [
     'exportBackupJSON', 'exportDailyClosingPDF', 'exportExcel', 'exportMultiPagePDF',
     'exportSystemBackupPDF', 'exportToPDF', 'exportTransitCSV', 'exportTransitExcel',
     'getCargoFileName', 'getDebtFileName', 'getTicketFileName',
-    'handleCargoImagesSelect', 'handleGlobalSearch', 'handleLogin',
-    'handleLogout', 'handleSaveAdvance', 'handleSaveBus', 'handleSaveCargo',
+    'handleCargoImagesSelect', 'handleGlobalSearch',
+    'handleSaveAdvance', 'handleSaveBus', 'handleSaveCargo',
     'handleSaveDebtInvoice', 'handleSaveDriverAccount', 'handleSaveEmployee',
     'handleSavePassenger', 'handleSaveTransit', 'handleSaveTrip', 'handleSaveUser',
-    'handleSaveVoucher', 'handleTransitPdfFiles', 'handleUserChangePassword',
+    'handleSaveVoucher', 'handleTransitPdfFiles',
     'importBackupJSON', 'importBackupPDF', 'loadSampleTransitVisas',
     'onBusColorSelectChange', 'onBusSelectedForTrip', 'onEmpRoleTypeChange',
     'onPassengerCountChanged', 'onTransitIdentityChange', 'onTripSelectedForCargo',
     'onTripSelectedForTicket', 'openAddCargoForDepartedTrip',
     'openAddTicketForDepartedTrip', 'openCargoManifestModal',
-    'openChangePasswordModal', 'openManifestModal', 'printDocumentA5',
+    'openManifestModal', 'printDocumentA5',
     'printDocumentLandscape', 'printManifestCargo', 'printManifestPassenger',
     'printThermalReceipt', 'printTransitTableOnly', 'refreshUI',
     'renderCargoManifestTable', 'renderDailyCashClosingReport',
@@ -1079,12 +703,7 @@ window.onload = function () {
     buildDriverItemsRows();
     checkAutoDownloadFromUrl();
     ensureInitialAccounts();
-    const savedUid = sessionStorage.getItem('wadiBanaActiveUid');
-    if (savedUid) {
-        activateAuthenticatedUser(savedUid).catch(() => {
-            document.getElementById('loginOverlay').style.display = 'flex';
-        });
-    }
+    activateLocalUser();
 };
 
 let autoDownloadHandled = false;
@@ -1099,7 +718,6 @@ function checkAutoDownloadFromUrl() {
         const tkt = (db.passengers || []).find(x => String(x.id) === String(dlId));
         if (tkt) {
             autoDownloadHandled = true;
-            document.getElementById('loginOverlay').style.display = 'none';
             previewTicketImage(tkt.id);
             setTimeout(() => {
                 downloadCapturedImage('ticketCaptureArea', getTicketFileName(tkt));
@@ -1109,7 +727,6 @@ function checkAutoDownloadFromUrl() {
         const crg = (db.cargo || []).find(x => String(x.id) === String(dlId));
         if (crg) {
             autoDownloadHandled = true;
-            document.getElementById('loginOverlay').style.display = 'none';
             previewCargoImage(crg.id);
             setTimeout(() => {
                 downloadCapturedImage('cargoCaptureArea', getCargoFileName(crg));
@@ -4373,17 +3990,12 @@ async function handleSaveUser(e) {
     if (!canManageSystemUsers()) { alert('إدارة الحسابات مخصصة للمالك والمدير العام.'); return; }
     const origName = document.getElementById('userEditOriginalName').value;
     const username = document.getElementById('manageUsername').value.trim();
-    const password = document.getElementById('managePassword')?.value.trim() || '';
     const role = document.getElementById('manageRole').value;
     const branch = document.getElementById('manageBranch').value;
 
     if (!origName) {
-        if (!username || !password) {
-            alert('أدخل اسم المستخدم وكلمة المرور لإنشاء الحساب.');
-            return;
-        }
-        if (password.length < 6) {
-            alert('كلمة المرور يجب ألا تقل عن 6 أحرف.');
+        if (!username) {
+            alert('أدخل اسم المستخدم لإنشاء الملف.');
             return;
         }
         if (role === 'مالك' && currentUser.role !== 'مالك') {
@@ -4395,22 +4007,20 @@ async function handleSaveUser(e) {
             return;
         }
         const uid = `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-        const passwordHash = await hashPassword(password);
         const users = [...cloudUsers, {
             uid,
             username,
             fullName: username,
             role,
             branch,
-            active: true,
-            passwordHash
+            active: true
         }];
         try {
             await saveCloudUsers(users);
             await writeUserAuditLog('CREATE_USER', username, { role, branch });
             resetUserForm();
             renderUsersTable();
-            alert('تم إنشاء الحساب بنجاح.');
+            alert('تم إنشاء الملف المحلي بنجاح.');
         } catch (error) {
             console.error('User creation failed:', error);
             alert(error.message || 'تعذر إنشاء الحساب.');
@@ -4425,7 +4035,7 @@ async function handleSaveUser(e) {
     const users = [...cloudUsers];
     const idx = users.findIndex(user => user.username === origName);
     if (idx === -1) {
-        alert('المستخدم غير موجود أو لم يتم تحميل قائمته من Firebase.');
+        alert('ملف المستخدم غير موجود في التخزين المحلي.');
         return;
     }
     if (users.some((user, userIdx) => userIdx !== idx && user.username === username)) {
@@ -4441,18 +4051,9 @@ async function handleSaveUser(e) {
         role,
         branch
     };
-    if (password) {
-        if (password.length < 6) {
-            alert('كلمة المرور يجب ألا تقل عن 6 أحرف.');
-            return;
-        }
-        users[idx].passwordHash = await hashPassword(password);
-        users[idx].password = null;
-    }
-
     try {
         const saved = await saveCloudUsers(users);
-        if (!saved) throw new Error('لم يقبل Firebase حفظ التغييرات.');
+        if (!saved) throw new Error('تعذر حفظ ملف المستخدم محليًا.');
         await writeUserAuditLog('UPDATE_PERMISSIONS', username, {
             from: { username: origName, role: previous.role, branch: previous.branch },
             to: { username, role, branch }
@@ -4817,8 +4418,7 @@ async function importBackupPDF(e) {
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 Object.assign(window, {
-    handleLogin, handleLogout, switchTab, switchFinancialSubTab, toggleLanguage,
-    openChangePasswordModal, handleUserChangePassword,
+    switchTab, switchFinancialSubTab, toggleLanguage,
     handleSaveTrip, editTrip, markTripDeparted, resetTripForm, deleteTrip, onTripSelectedForTicket, onTripSelectedForCargo, openManifestForTrip,
     onBusColorSelectChange, handleSaveBus, editBus, resetBusForm, deleteBus, quickLinkBusToTrip, onBusSelectedForTrip,
     openTripDetailsModal, switchTripDetailsBranch, updateTripTicketPaymentFromFinance, updateTripCargoPaymentFromFinance, openAddTicketForDepartedTrip, openAddCargoForDepartedTrip,
